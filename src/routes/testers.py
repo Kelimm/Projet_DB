@@ -4,6 +4,211 @@ from data_base import get_db_connection
 
 testers_bp = Blueprint("testers", __name__)
 
+# --------------------------------------------------------------------------------------------
+# REQUETES CRUD POUR TESTER :
+
+# POST (CREATE)
+@testers_bp.route('/testers', methods=['POST'])
+def create_tester():
+    """
+    CREATE (POST) pour la table tester
+    """
+    data = request.get_json()
+
+    if not data or "tester_name" not in data:
+        return jsonify({"error": "Missing data (tester_name is required)"}), 400
+
+    tester_name = data.get("tester_name")
+
+    conn = get_db_connection()
+    cur = conn.cursor()
+
+    try:
+        cur.execute(
+            """
+            INSERT INTO tester (tester_name)
+            VALUES (%s)
+            RETURNING id_tester, tester_name;
+            """,
+            (tester_name,)
+        )
+
+        new_row = cur.fetchone()
+        conn.commit()
+
+        new_tester = {
+            "id_tester": new_row[0],
+            "tester_name": new_row[1],
+        }
+
+    except DatabaseError as e:
+        conn.rollback()
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        cur.close()
+        conn.close()
+
+    return jsonify(new_tester), 201
+
+
+# GET ALL
+@testers_bp.route('/testers', methods=['GET'])
+def get_all_testers():
+    """
+    Renvoie tous les testeurs
+    """
+    conn = get_db_connection()
+    cur = conn.cursor()
+
+    try:
+        cur.execute("SELECT id_tester, tester_name FROM tester;")
+        res = cur.fetchall()
+
+        testers = []
+        for r in res:
+            testers.append({
+                "id_tester": r[0],
+                "tester_name": r[1],
+            })
+
+    except DatabaseError as e:
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        cur.close()
+        conn.close()
+
+    return jsonify(testers), 200
+
+
+# GET (by_id)
+@testers_bp.route("/testers/<int:id_tester>", methods=['GET'])
+def tester_by_id(id_tester):
+    """
+    Renvoie tout pour le testeur d'id = id_tester
+    """
+    conn = get_db_connection()
+    cur = conn.cursor()
+
+    try:
+        cur.execute(
+            """
+            SELECT id_tester, tester_name
+            FROM tester
+            WHERE id_tester = %s;
+            """,
+            (id_tester,)
+        )
+
+        res = cur.fetchone()
+
+        if not res:
+            return jsonify({"error": "Tester not found"}), 404
+
+        tester = {
+            "id_tester": res[0],
+            "tester_name": res[1],
+        }
+
+    except DatabaseError as e:
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        cur.close()
+        conn.close()
+
+    return jsonify(tester), 200
+
+
+# UPDATE (PUT)
+@testers_bp.route('/testers/<int:id_tester>', methods=['PUT'])
+def update_tester(id_tester):
+    """
+    UPDATE (PUT) pour la table tester
+    """
+    data = request.get_json()
+
+    if not data or "tester_name" not in data:
+        return jsonify({"error": "Missing data (tester_name is required)"}), 400
+
+    tester_name = data.get("tester_name")
+
+    conn = get_db_connection()
+    cur = conn.cursor()
+
+    try:
+        cur.execute(
+            """
+            UPDATE tester
+            SET tester_name = %s
+            WHERE id_tester = %s
+            RETURNING id_tester, tester_name;
+            """,
+            (tester_name, id_tester)
+        )
+
+        updated_row = cur.fetchone()
+
+        if not updated_row:
+            return jsonify({"error": "Tester not found"}), 404
+
+        conn.commit()
+
+        updated_tester = {
+            "id_tester": updated_row[0],
+            "tester_name": updated_row[1],
+        }
+
+    except DatabaseError as e:
+        conn.rollback()
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        cur.close()
+        conn.close()
+
+    return jsonify(updated_tester), 200
+
+
+# DELETE
+@testers_bp.route("/testers/<int:id_tester>", methods=["DELETE"])
+def delete_tester(id_tester):
+    """
+    DELETE pour la table tester
+    """
+    conn = get_db_connection()
+    cur = conn.cursor()
+
+    try:
+        cur.execute(
+            """
+            DELETE FROM tester
+            WHERE id_tester = %s
+            RETURNING id_tester;
+            """,
+            (id_tester,)
+        )
+
+        deleted_row = cur.fetchone()
+
+        if not deleted_row:
+            return jsonify({"error": "Tester not found"}), 404
+
+        conn.commit()
+
+    except DatabaseError as e:
+        conn.rollback()
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        cur.close()
+        conn.close()
+
+    return jsonify({"message": f"Tester {id_tester} deleted successfully"}), 200
+
+#--------------------------------------------------------------------------------------------------
+
 
 @testers_bp.route("/testers/tests-count", methods=['GET'])
 def testers_tests_count():
