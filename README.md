@@ -1,5 +1,13 @@
-# Base de données relationnelle : Projet
-## Conception du modèle MEA
+---
+
+## Base de données relationnelle : Projet
+|||
+|-|-|
+| *RADI* |*Kelim*|
+| L3 | *Groupe 1* |
+| *PACHER* |*Tonin*|
+| L3 | *Groupe 1* |
+## 1\.Analyse du besoin 
 
 Pour faciliter l'analyse du sujet et la construction du modèle MEA, on commence par créer un **dictionnaire de données**. Il recense toutes les informations importantes et nécessaires à la création du MEA.
 
@@ -11,7 +19,7 @@ On fait donc une première analyse du texte pour :
 ![image](https://hackmd.io/_uploads/H1VFxL8Cfl.png)
 ![image 2](https://hackmd.io/_uploads/SyBce8ICzl.png)
 
-## Dictionnaire de données
+### Dictionnaire de données
 
 ### 1. Jaune clair : Plan de test
 1. id_plan
@@ -57,11 +65,12 @@ On fait donc une première analyse du texte pour :
 ### 9. Rouge foncé : Passage d'étape
 26. id_passage_etape
 27. etat_etape
-28. commentaire## Dictionnaire de données
+28. commentaire
 
-## Matrice des dépendances fonctionnelles
 
-Une fois le dictionnaire créé, on remarque que les attributs se regroupent en plusieurs catégories. Dans chaque groupe, on choisit l'attribut le plus approprié, c'est-à-dire l'** identifiant ** car unique , et on l'utilise comme **colonne de la matrice des dépendances fonctionnelles**.
+### Matrice des dépendances fonctionnelles
+
+Une fois le dictionnaire créé, on remarque que les attributs se regroupent en plusieurs catégories. Dans chaque groupe, on choisit l'attribut le plus approprié, c'est-à-dire l'**identifiant** car unique , et on l'utilise comme **colonne de la matrice des dépendances fonctionnelles**.
 
 Les colonnes retenues sont :
 - id_plan
@@ -76,7 +85,7 @@ Les colonnes retenues sont :
 
 On obtient ainsi la matrice des dépendances fonctionnelles suivante :
 ![image](https://hackmd.io/_uploads/BJxGS8L0fe.png)
-## Simplification des DF
+### Simplification des DF
 
 À partir de la matrice, on obtient un ensemble de dépendances fonctionnelles. On peut maintenant supprimer :
 - les DF **réflexives** (A → A),
@@ -111,7 +120,26 @@ Après cette suppression, on obtient une **matrice des DF doublement simplifiée
 
 ![image](https://hackmd.io/_uploads/ryJfjrvCGl.png)
 
-## Construction du MEA avec Mokodo
+### Hypothèses de conception et levée d’ambiguïtés
+
+Lors de l'analyse du cahier des charges, plusieurs zones d'ombre ou formulations implicites ont nécessité des arbitrages méthodologiques. Ces hésitations se sont concentrées sur deux phases majeures de la conception : l'élaboration du dictionnaire de données et l'identification des dépendances fonctionnelles.
+
+#### 1. Hypothèses liées à la construction du dictionnaire de données
+La première étape a consisté à extraire l'ensemble des propriétés pertinentes du texte, ce qui a soulevé plusieurs interrogations quant à l'exhaustivité et la nature des attributs :
+
+* **Identification des acteurs (l'entité `Testeur`) :** Le contexte initial décrit le fonctionnement des campagnes et des passages de tests sans mentionner explicitement la notion d'utilisateur. Ce n'est qu'à la lecture des requêtes attendues (notamment les requêtes 12, 13, 18 et 19 mentionnant les « testeurs ») que la nécessité de créer une entité dédiée (`id_testeur`, `nom_testeur`) s'est imposée pour assurer le suivi des exécutions.
+* **Propriétés implicites des entités :** L'énoncé précise que chaque test est nommé et composé de conditions initiales et d'étapes, mais n'indique pas s'il possède une description globale. Par souci de clarté fonctionnelle, nous avons fait l'hypothèse d'ajouter un attribut `description_test` (de même que `description_exigence` et `nom_etape`) afin de rendre les objets exploitables en entreprise. De même, pour `Campagne`, l'énoncé mentionne la validation d'une « version du logiciel » ainsi que le filtrage de tests « entre deux dates » (requête 7) : nous en avons déduit la présence des attributs `version_logiciel`, `date_debut` et `date_fin`.
+* **Distinction entre données stockées et données calculées :** Le sujet indique que l'application doit fournir « l'état de validation des exigences logicielles en fonction du dernier résultat des tests passés ». Nous avons fait le choix de ne pas intégrer cet état comme un attribut physique dans le dictionnaire de données (ni dans la table `Exigence`), considérant qu'il s'agit d'une donnée calculée dynamiquement par requêtage afin d'éviter toute redondance ou incohérence d'information.
+* **Granularité des statuts :** L'énoncé évoque un état « Passé » ou « Échoué », mais les spécifications techniques mentionnent également l'état « non passé » lors de l'initialisation, ainsi que « Test en cours » (requête 20). Nous avons donc retenu un domaine de valeurs étendu pour les attributs d'état (`etat_test` et `etat_etape`) afin de couvrir l'ensemble du cycle de vie d'une exécution.
+
+#### 2. Arbitrages sur les dépendances fonctionnelles (Entités vs Associations)
+À ce stade de la modélisation, la principale difficulté a concerné le statut de `Passage_test` et `Passage_etape`. Nous avons hésité entre les modéliser comme de simples **associations porteuses d'attributs** (par exemple, une association *Exécuter* reliant un test, un testeur et un jeu de test, portant la date et le résultat) ou comme des **entités à part entière** possédant leur propre identifiant.
+
+Initialement, les transformer en entités semblait discutable, car elles ne contenaient pas d'informations descriptives statiques propres et l'état d'un test résulte d'un calcul automatique à partir de ses étapes. Cependant, après plusieurs itérations sur la matrice des dépendances fonctionnelles, nous avons conclu qu'il était indispensable d'en faire des **entités distinctes** (`id_passage_test` et `id_passage_etape`) pour garantir la **traçabilité et l'historisation** des campagnes :
+* Un même test peut être exécuté plusieurs fois au sein d'une même campagne (par exemple, un premier passage en échec, suivi d'un correction, puis d'un second passage réussi), ou rejoué par des testeurs différents. 
+* Une simple association entre `Test` et `Jeu_test` aurait écrasé l'historique des exécutions précédentes ou créé une clé primaire composée complexe. L'ajout d'identifiants propres permet ainsi de conserver l'ensemble des résultats dans le temps (indispensable pour répondre à la requête 11) et d'isoler chaque exécution d'étape pour y associer un commentaire spécifique.
+
+## 2\. MCD
 
 À partir de la matrice des DF simplifiée, on construit le MCD dans Mokodo en appliquant les règles vues en cours.
 
@@ -148,21 +176,53 @@ Les min ne viennent pas des DF mais de l'énoncé :
 
 On obtient donc le MEA suivant :
 ![MCD](https://hackmd.io/_uploads/Byv68CYAfx.svg)
+Avec le code suivant : 
+```
+:
+ETAPE : id_etape, nom_etape, description_etape, attendu
+LIEN_PASSAGEETAPE_ETAPE, 11 PASSAGE_ETAPE, 0N ETAPE
+:
+:
+
+PLAN : id_plan, nom_plan 
+LIEN_TEST_ETAPE, 11 ETAPE, 1N TEST 
+PASSAGE_ETAPE : id_passage_etape, etat_etape, commentaire 
+LIEN_PASSAGETEST_PASSAGEETAPE, 0N PASSAGE_TEST, 11 PASSAGE_ETAPE
+:
+
+LIEN_PLANTEST_TEST, 11 TEST, 1N PLAN
+TEST : id_test, nom_test, description_test, condition initial 
+LIEN_TEST_PASSAGETEST, 0N TEST, 11 PASSAGE_TEST
+PASSAGE_TEST: id_passage_test, date_passage_test, etat_test
+LIEN_PASSAGETEST_JEUTEST, 11 PASSAGE_TEST, 1N JEU_TEST
+
+EXIGENCE : id_exigence, nom_exigence, description_exigence
+LIENNMNONPORTEUR_TEST_EXIGENCE, 1N TEST, 0N EXIGENCE
+TESTEUR : id_testeur, nom_testeur
+LIEN_TESTEUR_PASSAGETEST, 0N TESTEUR, 11 PASSAGE_TEST
+JEU_TEST : id_jeu_test, type_jeu_test
+
+:
+:
+:
+CAMPAGNE : id_campagne, nom_campagne, version_logiciel, dateDebut,dateFin
+LIEN_JEU_CAMPAGNE, 11 JEU_TEST, 1N CAMPAGNE
+```
 
 > **Note :** pour l'instant, on garde des **noms pour les associations** afin de mieux comprendre le modèle. L'association n,n entre TEST et EXIGENCE se nomme `LIEN_TEST_EXIGENCE`, pareil pour les autres.
 
 ---
 
- ## Passage du modèle MEA vers les Tables en intention
+ ### Passage du modèle MEA vers les Tables en intention
  
 Pour passer du MEA au modèle relationnel (les tables), on applique les règles suivantes.
 
-## 1. Les entités
+### 1. Les entités
 
 - Chaque entité devient une table.
 - Son identifiant devient la **clé primaire**, et ses attributs deviennent les colonnes.
 
-## 2. Les associations
+### 2. Les associations
 
 Le choix dépend des cardinalités maximales.
 
@@ -172,24 +232,22 @@ Le choix dépend des cardinalités maximales.
 
 
 **Nous obtenons donc les tables suivantes :**
- ```
-CAMPAGNE(*id_campagne, nom_campagne, version_logiciel, date_debut,date_fin)
-JEU_TEST(*id_jeu_test,type_jeu_test,#id_campagne)
-PASSAGE_TEST(*id_passage_test,date_passage_test,etat_test,#id_jeu_test,#id_testeur,#id_test)
-TESTEUR(*id_testeur, nom_testeur)
-PASSAGE_ETAPE(*id_etape,etat_etape,commentaire, #id_passage_test,#id_etape)
-ETAPE(*id_etape, nom_etape, description_etape, attendu, #id_test)
-TEST(*id_test,nom_test,description_test, condition_initial, #id_plan)
-PLAN(*id_plan, nom_plan)
-EXIGENCE-TEST(*(#id_exigence,#id_test))
-EXIGENCE(*id_exigence,nom_exigence,description_exigence)
 
- ```
- 
- 
-# passage a l'ordinateur 
+**CAMPAGNE**(id_campagne, nom_campagne, version_logiciel, date_debut,date_fin)
+**JEU_TEST**(*id_jeu_test,type_jeu_test,#id_campagne)
+**PASSAGE_TEST**(*id_passage_test,date_passage_test,etat_test,#id_jeu_test,#id_testeur,#id_test)
+**TESTEUR**(*id_testeur, nom_testeur)
+**PASSAGE_ETAPE**(*id_passage_etape, etat_etape, commentaire, #id_passage_test, #id_etape)
+**ETAPE**(*id_etape, nom_etape, description_etape, attendu, #id_test)
+**TEST**(*id_test,nom_test,description_test, condition_init, #id_plan)
+**PLAN**(*id_plan, nom_plan)
+**EXIGENCE-TEST**(*(#id_exigence,#id_test))
+**EXIGENCE**(*id_exigence,nom_exigence,description_exigence)
 
-## creation des tables et domaines(SQL)
+ 
+## 3\.	Justification des choix de conception sur ordinateur
+
+### creation des tables et domaines(SQL)
         
 Nous commençons par créer nos tables et deux domaines en sql 
 
@@ -203,169 +261,898 @@ AS VARCHAR(14)
 CHECK (VALUE IN ('Non_regression', 'Functional'));
 
 CREATE TABLE Requirement (
- id_requirement INT PRIMARY KEY,
- requirement_name VARCHAR(20),
- requirement_description VARCHAR(255)
- );
+    id_requirement SERIAL PRIMARY KEY,
+    requirement_name VARCHAR(50) NOT NULL,
+    requirement_description VARCHAR(255)
+);
 
 CREATE TABLE Plan (
- id_plan INT PRIMARY KEY,
- plan_name VARCHAR(20)
+    id_plan SERIAL PRIMARY KEY,
+    plan_name VARCHAR(50) NOT NULL
 );
 
 CREATE TABLE Test (
- id_test INT PRIMARY KEY,
- test_name VARCHAR(20),
- test_description VARCHAR(255),
- condition_init INT,
- id_plan INT REFERENCES Plan(id_plan) ON DELETE CASCADE
+    id_test SERIAL PRIMARY KEY,
+    test_name VARCHAR(50) NOT NULL,
+    test_description VARCHAR(255),
+    initial_condition VARCHAR(255),
+    id_plan INT NOT NULL REFERENCES Plan(id_plan) ON DELETE CASCADE
 );
 
 CREATE TABLE Requirement_test (
- id_test INT REFERENCES Test(id_test),
- id_requirement INT REFERENCES Requirement(id_requirement),
- PRIMARY KEY (id_test, id_requirement)
+    id_test INT REFERENCES Test(id_test) ON DELETE CASCADE,
+    id_requirement INT REFERENCES Requirement(id_requirement) ON DELETE CASCADE,
+    PRIMARY KEY (id_test, id_requirement)
 );
 
 CREATE TABLE Stage (
- id_stage INT PRIMARY KEY,
- stage_name VARCHAR(20),
- stage_description VARCHAR(255),
- expectation INT, 
- id_test INT REFERENCES Test(id_test) ON DELETE CASCADE
+    id_stage SERIAL PRIMARY KEY,
+    stage_name VARCHAR(50) NOT NULL,
+    stage_description VARCHAR(255),
+    expectation VARCHAR(255) NOT NULL, 
+    id_test INT NOT NULL REFERENCES Test(id_test) ON DELETE CASCADE
 );
 
 CREATE TABLE Campaign (
- id_campaign INTEGER PRIMARY KEY,
- campaign_name VARCHAR(20),
- software_version INTEGER,
- start_at DATE,
- end_at DATE
+    id_campaign SERIAL PRIMARY KEY,
+    campaign_name VARCHAR(50) NOT NULL,
+    software_version VARCHAR(20) NOT NULL,
+    start_at DATE NOT NULL,
+    end_at DATE
 );
 
 CREATE TABLE Test_set (
- id_test_set INTEGER PRIMARY KEY,
- type_test_set Test_set_type,
- id_campaign INTEGER REFERENCES Campaign(id_campaign)
+    id_test_set SERIAL PRIMARY KEY,
+    type_test_set Test_set_type NOT NULL,
+    id_campaign INT NOT NULL REFERENCES Campaign(id_campaign) ON DELETE CASCADE
 );
 
 CREATE TABLE Tester (
- id_tester INTEGER PRIMARY KEY,
- tester_name VARCHAR(20)
+    id_tester SERIAL PRIMARY KEY,
+    tester_name VARCHAR(50) NOT NULL
 );
 
-
 CREATE TABLE Test_passage (
- id_test_passage INTEGER PRIMARY KEY,
- test_passage_at DATE,
- test_state Type_state DEFAULT 'WAITING',
- id_test_set INTEGER REFERENCES Test_set(id_test_set) ON DELETE CASCADE, -- Permet de repondre a la question Supprimer les resultats quand un jeu de test est supprimé
- id_tester INTEGER REFERENCES Tester(id_tester) ON DELETE SET NULL, -- Si un testeur quitte l'entreprise je garde l'historique de ses tests
- id_test INT REFERENCES Test(id_test) ON DELETE CASCADE -- Permet de repondre a la question Supprimer les resultats quand un jeu de test est supprimé
+    id_test_passage SERIAL PRIMARY KEY,
+    test_passage_at TIMESTAMP,
+    test_state Type_state NOT NULL DEFAULT 'WAITING',
+    id_test_set INT NOT NULL REFERENCES Test_set(id_test_set) ON DELETE CASCADE,
+    id_tester INT REFERENCES Tester(id_tester) ON DELETE SET NULL,
+    id_test INT NOT NULL REFERENCES Test(id_test) ON DELETE CASCADE
 );
 
 CREATE TABLE Stage_passage (
- id_stage_passage INT PRIMARY KEY,
- state_stage Type_state,
- commentary VARCHAR(50),
- id_stage INT REFERENCES Stage(id_stage) ON DELETE CASCADE,
- id_test_passage INT REFERENCES Test_passage(id_test_passage) ON DELETE CASCADE
+    id_stage_passage SERIAL PRIMARY KEY,
+    state_stage Type_state NOT NULL DEFAULT 'WAITING',
+    commentary VARCHAR(255),
+    id_stage INT NOT NULL REFERENCES Stage(id_stage) ON DELETE CASCADE,
+    id_test_passage INT NOT NULL REFERENCES Test_passage(id_test_passage) ON DELETE CASCADE
 );
 ```
 
-## Identification des triggers nécessaires
+### Identification des triggers nécessaires
 
 Les tables étant créées, nous passons à la création des triggers. Pour déterminer lesquels sont nécessaires, nous relisons l'énoncé et repérons les termes comme « automatiquement » ou « en fonction de », qui indiquent qu'une donnée doit être mise à jour d'elle-même à la suite d'un ajout, d'une modification ou d'une suppression dans une autre table. Nous en retenons deux.
-
-![image](https://hackmd.io/_uploads/SJWDGChAMe.png)
+![im](https://hackmd.io/_uploads/ryKZILm1Xx.png)
 
 ### Trigger 1 (vert) : initialisation des étapes d'un test passé
 
-
-**Raisonnement :** quand un test est rattaché à une campagne, rien n'a encore été exécuté, mais chaque étape devra recevoir un résultat. Il faut donc créer automatiquement une ligne de résultat par étape du test, avec l'état initial « En attente ». C'est ce qui permet à un test d'être « en cours » avant d'être terminé.
+**Raisonnement :** quand un test est ajouté à un jeu de tests (`Test_set`), rien n'a encore été exécuté, mais chaque étape du test devra recevoir un résultat. Il faut donc créer automatiquement une ligne de résultat par étape du test, avec l'état initial `WAITING` (« En attente »). C'est ce qui permet à un test d'être initialisé et « en cours » dès son rattachement au jeu de tests.
 
 **Événement déclencheur :**
-- **Ajout** d'un test dans une campagne (`INSERT` sur `PASSAGE_TEST`) : création des lignes `PASSAGE_ETAPE` en « En attente ».
+- **Ajout** d'un test dans un jeu de tests (`INSERT` sur `Test_passage`) : création des lignes `Stage_passage` avec l'état `WAITING`.
 
-
-``` sql
+```sql
 CREATE OR REPLACE FUNCTION init_stage_passage()
 RETURNS TRIGGER AS $$
-    BEGIN
-        INSERT INTO stage_passage (state_stage, id_stage, id_test_passage)
-        SELECT 'WAITING', s.id_stage, NEW.id_test_passage
-        FROM Stage as s
-        WHERE s.id_test = NEW.id_test;
+BEGIN
+    INSERT INTO Stage_passage (state_stage, id_stage, id_test_passage)
+    SELECT 'WAITING', s.id_stage, NEW.id_test_passage
+    FROM Stage AS s
+    WHERE s.id_test = NEW.id_test;
     RETURN NEW;
 END;
-$$ LANGUAGE PLPGSQL;
+$$ LANGUAGE plpgsql;
 
 CREATE TRIGGER init_stage_passage
-    AFTER INSERT ON test_passage
+    AFTER INSERT ON Test_passage
     FOR EACH ROW
 EXECUTE FUNCTION init_stage_passage();
 ```
+
+---
+
 ### Trigger 2 (rouge) : calcul de l'état du test passé et de sa date de passage
 
-**Raisonnement :** l'état d'un test passé est une donnée dérivée de l'état de ses étapes, il ne doit pas être saisi à la main. Chaque fois qu'un résultat d'étape change, l'état du test passé doit être recalculé :
-- au moins une étape « Échoué » → **KO** ;
-- sinon, au moins une étape « En attente » → **WAINTING** ;
-- sinon (toutes « Passé ») → **OK**.
+**Raisonnement :** l'état d'un test passé est une donnée dérivée de l'état de ses étapes et ne doit pas être saisi manuellement. Chaque fois qu'un résultat d'étape est inséré, modifié ou supprimé, l'état du test passé est recalculé selon la priorité suivante :
+- au moins une étape `WAITING` (« En attente ») → **`WAITING`** (la date de passage est remise à `NULL`) ;
+- sinon, au moins une étape `KO` (« Échoué ») → **`KO`** ;
+- sinon (toutes les étapes sont `OK`) → **`OK`**.
 
-La date de passage est mise à jour dans le même trigger.
+Si le test n'est plus en attente (`OK` ou `KO`), sa date et son heure de passage (`test_passage_at`) sont automatiquement enregistrées via `CURRENT_TIMESTAMP` afin de pouvoir départager plusieurs exécutions effectuées le même jour. De plus, un contrôle préalable vérifie qu'il reste bien des étapes associées au passage (`nb_total > 0`) afin d'éviter toute mise à jour inutile lors d'une suppression en cascade.
 
-**Événement déclencheur** (sur `PASSAGE_ETAPE`, avec mise à jour de `PASSAGE_TEST`) :
-- **Modification** du résultat (par exemple « En attente » → « Passé ») : recalcul de l'état et de la date.
+**Événement déclencheur** (sur `Stage_passage`, avec mise à jour de `Test_passage`) :
+- **Insertion, modification de l'état ou suppression** d'un résultat d'étape (`AFTER INSERT OR UPDATE OF state_stage OR DELETE ON Stage_passage`) : recalcul de l'état et mise à jour de l'horodatage de passage.
 
-``` SQL
+```sql
 CREATE OR REPLACE FUNCTION update_test_passage_state()
 RETURNS TRIGGER AS $$
-	DECLARE
-		new_state Type_state;
-		nb_ko int;
-		nb_waiting INT;
-	BEGIN
-		/*compter les étapes raté de ce test passé*/
-		SELECT COUNT(*) INTO nb_ko
-    		FROM stage_passage
-    		WHERE id_test_passage = NEW.id_test_passage
-      		AND state_stage = 'KO';
+DECLARE
+    target_id  INT;
+    new_state  Type_state;
+    nb_total   INT;
+    nb_ko      INT;
+    nb_waiting INT;
+BEGIN
+    target_id := COALESCE(NEW.id_test_passage, OLD.id_test_passage);
 
-    		/*compter les étapes en attente de ce test passé*/
-       	  	SELECT COUNT(*) INTO nb_waiting
-    		FROM stage_passage
-    		WHERE id_test_passage = NEW.id_test_passage
-      		AND state_stage = 'WAITING';
+    SELECT COUNT(*) INTO nb_total
+    FROM Stage_passage
+    WHERE id_test_passage = target_id;
 
-    		/* deduction du resultat du test*/
-    		IF nb_ko > 0 THEN
-        	      new_state := 'KO';
-    		ELSIF nb_waiting > 0 THEN
-        	      new_state := 'WAITING';
-    		ELSE
-		      new_state := 'OK';
-    		END IF;
-		
-		/*mise à jour du test passé*/
-    		IF new_state = 'WAITING' THEN
-        	      UPDATE test_passage
-        	      SET test_state = new_state,
-            	      test_passage_at = NULL
-        	      WHERE id_test_passage = NEW.id_test_passage;
-    		ELSE
-		      UPDATE test_passage
-        	      SET test_state = new_state,
-            	      test_passage_at = CURRENT_DATE
-        	      WHERE id_test_passage = NEW.id_test_passage;
-    		END IF;
-		RETURN NEW;
+    IF nb_total = 0 THEN
+        RETURN COALESCE(NEW, OLD);
+    END IF;
 
-	END;
-	$$ LANGUAGE plpgsql;
+    /* Compter les étapes KO de ce test passé */
+    SELECT COUNT(*) INTO nb_ko
+    FROM Stage_passage
+    WHERE id_test_passage = target_id 
+      AND state_stage = 'KO';
+
+    /* Compter les étapes en attente de ce test passé */
+    SELECT COUNT(*) INTO nb_waiting
+    FROM Stage_passage
+    WHERE id_test_passage = target_id
+      AND state_stage = 'WAITING';
+
+    /* Déduction du résultat du test */
+    IF nb_waiting > 0 THEN
+        new_state := 'WAITING';
+    ELSIF nb_ko > 0 THEN
+        new_state := 'KO';
+    ELSE
+        new_state := 'OK';
+    END IF;
+    
+    /* Mise à jour du test passé */
+    IF new_state = 'WAITING' THEN
+        UPDATE Test_passage
+        SET test_state = new_state,
+            test_passage_at = NULL
+        WHERE id_test_passage = target_id 
+          AND test_state IS DISTINCT FROM new_state;
+    ELSE
+        UPDATE Test_passage
+        SET test_state = new_state,
+            test_passage_at = CURRENT_TIMESTAMP
+        WHERE id_test_passage = target_id;
+    END IF;
+
+    RETURN COALESCE(NEW, OLD);
+END;
+$$ LANGUAGE plpgsql;
 
 CREATE TRIGGER update_test_passage_state
-    AFTER UPDATE OF state_stage ON stage_passage
+    AFTER INSERT OR UPDATE OF state_stage OR DELETE ON Stage_passage 
     FOR EACH ROW
 EXECUTE FUNCTION update_test_passage_state();
+```
+
+---
+
+### Trigger 3 (hors texte) : vérification de la cohérence entre l'étape et le test
+
+**Raisonnement :** bien que ce trigger ne soit pas explicitement mentionné dans l'énoncé, il découle d'une règle d'intégrité métier indispensable : lorsqu'un test est déroulé, on ne doit pouvoir saisir que les résultats de ses propres étapes, et non celles d'un autre test. Dans le modèle relationnel, `Stage_passage` référence à la fois `Stage` et `Test_passage` (qui pointent tous deux vers `Test`). Une contrainte `CHECK` classique ne pouvant pas vérifier la correspondance entre plusieurs tables, ce trigger contrôle l'appartenance de l'étape au test avant chaque écriture.
+
+**Justification à partir du MEA :**
+Sur le modèle entité-association, on observe un cycle entre les entités `PASSAGE_ETAPE`, `ETAPE`, `PASSAGE_TEST` et `TEST`[cite: 1]. Une ligne de `PASSAGE_ETAPE` est reliée à un `TEST` par deux chemins distincts : d'une part via l'étape concernée (`PASSAGE_ETAPE` $\rightarrow$ `ETAPE` $\rightarrow$ `TEST`), et d'autre part via le test en cours d'exécution (`PASSAGE_ETAPE` $\rightarrow$ `PASSAGE_TEST` $\rightarrow$ `TEST`)[cite: 1].
+
+Or, les cardinalités et clés étrangères du modèle relationnel ne garantissent pas que ces deux chemins aboutissent au **même** `TEST`. Ce trigger est donc nécessaire pour fermer cette contrainte d'intégrité cyclique : il vérifie que le `TEST` associé à `ETAPE` est strictement identique au `TEST` associé à `PASSAGE_TEST` avant d'autoriser l'enregistrement d'un résultat.
+
+**Événement déclencheur** (avant écriture dans `Stage_passage`) :
+- **Ajout** d'une ligne de résultat (`BEFORE INSERT` sur `Stage_passage`) : vérification que l'étape appartient bien au test du passage concerné.
+- **Modification** de l'étape ou du passage ciblé (`BEFORE UPDATE` de `id_stage` ou `id_test_passage`) : même vérification avant de valider la mise à jour.
+
+```sql
+CREATE OR REPLACE FUNCTION check_stage_belongs_to_test()
+RETURNS TRIGGER AS $$
+DECLARE
+    stage_test_id   INT;
+    passage_test_id INT;
+BEGIN
+    SELECT id_test INTO stage_test_id FROM Stage WHERE id_stage = NEW.id_stage;
+    SELECT id_test INTO passage_test_id FROM Test_passage WHERE id_test_passage = NEW.id_test_passage;
+
+    IF stage_test_id IS DISTINCT FROM passage_test_id THEN
+        RAISE EXCEPTION 'L''étape % n''appartient pas au test du passage %',
+            NEW.id_stage, NEW.id_test_passage;
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER check_stage_belongs_to_test
+    BEFORE INSERT OR UPDATE OF id_stage, id_test_passage ON Stage_passage
+    FOR EACH ROW
+EXECUTE FUNCTION check_stage_belongs_to_test();
+```
+
+---
+### Note sur le Trigger 4 (suppression des résultats d'un jeu de tests) supprimé finalement
+
+Initialement conçu pour supprimer en cascade les résultats associés (`Stage_passage` et `Test_passage`) lors de la suppression d'un jeu de tests (`Test_set`), ce trigger a finalement été retiré de l'implémentation. L'ajout explicite de contraintes `ON DELETE CASCADE` sur les clés étrangères lors de la création des tables assure désormais ce nettoyage nativement au niveau du schéma relationnel, rendant le trigger redondant.
+#### Trigger 4 (bleu) : suppression automatique des résultats d'un jeu de tests ( pas gardé après reflexion)
+
+
+**Raisonnement :** conformément aux spécifications fonctionnelles, lorsqu'un jeu de tests (`Test_set`) est supprimé, l'ensemble des résultats associés (les passages de tests et les résultats détaillés de leurs étapes) doit être automatiquement supprimé afin de ne laisser aucune donnée orpheline en base. Ce trigger exécute la suppression de manière ordonnée avant l'effacement du jeu de tests : il supprime d'abord les lignes de `Stage_passage` liées aux passages du jeu concerné, puis les lignes de `Test_passage` correspondantes.
+
+**Événement déclencheur :**
+- **Suppression** d'un jeu de tests (`BEFORE DELETE` sur `Test_set`) : nettoyage en cascade des résultats d'étapes (`Stage_passage`) puis des résultats de tests (`Test_passage`).
+
+```sql
+CREATE OR REPLACE FUNCTION delete_test_set_results()
+RETURNS TRIGGER AS $$
+BEGIN
+    DELETE FROM Stage_passage
+    WHERE id_test_passage IN (
+        SELECT id_test_passage FROM Test_passage WHERE id_test_set = OLD.id_test_set
+    );
+
+    DELETE FROM Test_passage
+    WHERE id_test_set = OLD.id_test_set;
+
+    RETURN OLD;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER delete_test_set_results
+    BEFORE DELETE ON Test_set
+    FOR EACH ROW
+EXECUTE FUNCTION delete_test_set_results();
+```
+
+
+## 4\.	Requêtes
+
+Dans cette partie, les questions sont numérotées comme dans l'énoncé pour éviter toute ambiguïté. Chaque question est traitée en 3 étapes :
+
+1. Lecture de la question
+2. Identification de la demande
+3. Requête SQL correspondante
+
+---
+
+### Requête 1
+
+![image](https://hackmd.io/_uploads/Hkh77ZMJ7l.png)
+
+**Énoncé :** L'objectif est d'afficher touts les elements de la table requirement 
+
+```SQL
+SELECT *
+FROM requirement;
+```
+
+**ANALYSE** : il n'y a pas vraiment d'analyse à faire, on demande toutes les exigences. Comme on dispose déjà d'une table `Requirement`, il suffit d'afficher tout son contenu.
+
+---
+
+### Requête 2
+![image](https://hackmd.io/_uploads/Sk1Q3UX1me.png)
+
+
+**Énoncé :** petite erreur dans la question il faut inverser les mots test et exigence, l'objectif est donc d'afficher tous les tests associé a une exigence précise 
+
+```SQL
+SELECT rt.id_test, t.test_name
+FROM Test as t, Requirement_test as rt
+WHERE t.id_test = rt.id_test
+AND rt.id_requirement = %s ;
+```
+
+**ANALYSE** : Nous souhaitons trouver les tests qui servent à satisfaire une exigence donné, nous possédons une table de lien etre test et exigence il suffit donc de regarder dans cette table les test ayant pour exigence l'exigence demandé et de retourner l'id de ce test, on réalise une jointure avec test afin de récupérer les noms des tests et rendre le résultat plus lisible
+
+
+---
+
+### Requête 3
+
+![image](https://hackmd.io/_uploads/Sy384bMyml.png)
+
+**Énoncé :** L'objectif est de count pour CHAQUE exigences le nombre de test associé dans la table de lien entre les deux 
+
+```SQL
+SELECT r.id_requirement,r.requirement_name,count(id_test) as nb_test
+FROM Requirement as r  
+LEFT JOIN Requirement_test as rt ON r.id_requirement = rt.id_requirement
+GROUP BY r.id_requirement
+ORDER BY r.id_requirement;
+```
+
+**ANALYSE** : on veut compter un nombre de tests **par exigence**, ce qui implique un `COUNT` et un `GROUP BY`.
+
+Petite subtilité : on veut aussi savoir si une exigence est couverte par **0 test**. C'est là qu'intervient la **jointure gauche** (`LEFT JOIN`) : elle permet de conserver les exigences dont les valeurs côté `Requirement_test` sont à `NULL`, ce qui nous donne la requête suivante.
+
+---
+
+### Requête 4
+
+![image](https://hackmd.io/_uploads/r1JdI-fkme.png)
+
+**Énoncé :** *(besoin à satisfaire)*
+
+```SQL
+SELECT r.id_requirement,r.requirement_name,t.test_name,tp.test_passage_at,tp.test_state
+FROM Requirement AS r, Test as t, Test_passage as tp, Requirement_test as rt
+WHERE r.id_requirement = rt.id_requirement
+AND rt.id_test = t.id_test
+AND t.id_test = tp.id_test 
+ORDER BY r.id_requirement, tp.test_passage_at;
+```
+
+**ANALYSE** : on remarque tout de suite qu'il faut réaliser une jointure, car les informations demandées se trouvent dans différentes tables. Les tables nécessaires sont `Requirement`, `Test`, `Requirement_test` et `Test_passage`. Grâce à cette jointure multiple, on obtient toutes les infos nécessaires : aucune condition à ajouter, juste des informations à récupérer.
+
+---
+
+### Requête 5
+![image](https://hackmd.io/_uploads/ry5aQUXJQg.png)
+
+**Énoncé :** *(besoin à satisfaire)*
+
+```SQL
+SELECT  r.id_requirement, 
+        r.requirement_name, 
+        CASE
+            WHEN BOOL_OR(tp.test_state = 'KO') THEN 'KO'
+            WHEN BOOL_OR(tp.test_state = 'WAITING') THEN 'WAITING'
+            ELSE 'OK'
+        END AS requirement_state
+        
+FROM requirement r
+JOIN requirement_test rt ON r.id_requirement = rt.id_requirement
+JOIN test t ON t.id_test = rt.id_test
+JOIN test_passage tp ON tp.id_test = t.id_test
+WHERE (tp.id_test, test_passage_at) IN (
+    -- Recuperation du dernier etat du test
+    SELECT id_test, MAX(test_passage_at) as max_date
+    FROM test_passage
+    GROUP BY id_test
+    )
+GROUP BY r.id_requirement, r.requirement_name
+ORDER BY r.id_requirement;
+```
+**Etape 1:**
+Recherche du dernier passage de chaque test en regroupant par id_test et en cherchant le max(test_passage_at) : 
+```sql
+SELECT id_test, MAX(test_passage_at) as max_date
+FROM test_passage
+GROUP BY id_test
+```
+**Etape 2:**
+Jointure des exigences avec leurs tests *requirement-requirement_test-test*, suivi de la jointure des tests avec leur passage puis filtrage sur le couple (id_test, test_passage_at) à l'aide la sous requête de l'étape 1.
+```sql
+WHERE (tp.id_test, test_passage_at) IN (...)
+```
+
+**Etape 3:**
+Regroupement par exigence `r.id_requirement` et `r.requirement_name` et calcul de son état via bloc : 
+```sql 
+CASE
+    WHEN BOOL_OR(tp.test_state = 'KO') THEN 'KO'
+    WHEN BOOL_OR(tp.test_state = 'WAITING') THEN 'WAITING'
+    ELSE 'OK'
+END AS requirement_state
+```
+Si l'un des test est KO alors l'état sera KO, sinon si l'un des élément en attente (`WAITING`) alors l'état sera en attente sinon ce sera OK.
+
+---
+### Requête 6
+![image](https://hackmd.io/_uploads/ry9ey4V17g.png)
+**Énoncé :** L'objectif est d'accéder a l'ensemble des etapes qui ont échoué lors d'une campagne.
+```sql
+SELECT sp.id_stage_passage, s.stage_name, sp.state_stage, sp.commentary
+FROM stage_passage sp
+JOIN test_passage tp ON sp.id_test_passage = tp.id_test_passage
+JOIN test_set ts ON tp.id_test_set = ts.id_test_set
+JOIN stage s ON sp.id_stage = s.id_stage
+WHERE ts.id_campaign = %s
+AND sp.state_stage = 'KO';
+```
+Afin d'accéder aux étapes liées à une campagne donnée, nous devons impérativement passer par le jeu de tests associé (`test_set`) qui fait le lien entre `campaign` et `test_passage`.
+Pour ce faire nous sélectionnons les informations relatives aux résultats d'étapes via `stage_passage`, puis nous remontons à l'aide de jointures successives jusqu'à `test_set` afin récuperer l'id de la campagne.
+Une jointure avec `stage` permet d'acceder au nom de l'étape.
+La condition final consiste à filtrer uniquement les étapes dont l'etat est `KO`.
+
+---
+### Requête 7
+
+![image](https://hackmd.io/_uploads/ByGzaL7JXg.png)
+
+
+**Énoncé :** L'objectif de cette requète est d'accéder à la table `test_passage ` et d'y compare les dates pour voir si elle rentre dans un interval 
+
+```SQL
+
+SELECT *
+FROM Test as t
+WHERE t.id_test in (SELECT id_test
+      		        FROM Test_passage
+		        WHERE test_passage_at BETWEEN '2026-10-06'AND '2026-10-09');
+```
+
+**ANALYSE** : 
+**Étape 1 :**
+Recherche des identifiants des tests (`id_test`) ayant été exécutés dans l'intervalle de dates souhaité en filtrant la table `Test_passage` à l'aide de l'opérateur `BETWEEN` sur la colonne `test_passage_at` :
+```sql
+SELECT id_test
+FROM Test_passage
+WHERE test_passage_at BETWEEN '2026-10-06' AND '2026-10-09'
+```
+
+**Étape 2 :**
+Sélection de l'ensemble des informations des tests (`SELECT *`) depuis la table `Test` dont l'identifiant `t.id_test` appartient à la liste retournée par la sous-requête de l'étape 1 via l'opérateur `IN` :
+
+L'utilisation d'une sous-requête avec `IN` permet d'éviter les doublons dans le résultat final lorsqu'un même test a été exécuté plusieurs fois sur la période donnée.
+
+---
+### Requête 8
+![image](https://hackmd.io/_uploads/BJ8Lw4VkQe.png)
+Pour cette requête nous avons supposé que le nombre de tests est strictement supérieur à 3.
+```sql
+SELECT count(*) as nbexigence
+FROM (
+    SELECT id_requirement
+    FROM requirement_test
+    GROUP BY id_requirement
+    HAVING count(id_test) > 3
+);
+```
+**Etape 1:** 
+```sql
+SELECT id_requirement
+FROM requirement_test
+GROUP BY id_requirement
+HAVING count(id_test) > 3
+```
+Nous regroupons sur la table `requirement_test` par l'id des exigences en filtrant celles qui ont plus de 3 tests.
+
+**Etape 2:**
+```sql
+SELECT count(*) as nbexigence
+FROM (
+    SELECT id_requirement
+    FROM requirement_test
+    GROUP BY id_requirement
+    HAVING count(id_test) > 3
+);
+```
+Comptage des exigences retenues par la sous-requête de l'étape 1.
+
+### Requête 9
+![image](https://hackmd.io/_uploads/H1KFp44Jmx.png)
+
+**Enoncé** : dans cette question on nous demande d'afficher toutes les informations de la campagne dedmandé
+```sql
+SELECT c.id_campaign,
+       c.campaign_name,
+       ts.id_test_set,
+       ts.type_test_set,
+       t.id_test,
+       t.test_name,
+       t.test_description,
+       t.initial_condition,
+       tp.id_test_passage,
+       tp.test_state,
+       tp.test_passage_at,
+       s.id_stage,
+       s.stage_name,
+       s.stage_description,
+       s.expectation,
+       sp.state_stage,
+       sp.commentary
+FROM Campaign AS c,
+     Test_set AS ts,
+     Test_passage AS tp,
+     Test AS t,
+     Stage AS s,
+     Stage_passage AS sp
+WHERE c.id_campaign = ts.id_campaign
+  AND ts.id_test_set = tp.id_test_set
+  AND tp.id_test = t.id_test
+  AND t.id_test = s.id_test
+  AND s.id_stage = sp.id_stage
+  AND sp.id_test_passage = tp.id_test_passage
+  AND c.id_campaign = %s
 
 ```
+**Analyse** : 
+**Étape 1 :**
+Parcours de la hiérarchie descendante de la campagne jusqu'aux définitions des tests et de leurs étapes via les jointures dans la clause `WHERE` (`Campaign` $\rightarrow$ `Test_set` $\rightarrow$ `Test_passage` $\rightarrow$ `Test` $\rightarrow$ `Stage`) :
+```sql
+WHERE c.id_campaign = ts.id_campaign
+  AND ts.id_test_set = tp.id_test_set
+  AND tp.id_test = t.id_test
+  AND t.id_test = s.id_test
+```
+
+**Étape 2 :**
+Rattachement des résultats d'exécution de chaque étape (`Stage_passage`) en imposant une **double condition de jointure** afin d'éviter un produit cartésien entre plusieurs campagnes :
+```sql
+  AND s.id_stage = sp.id_stage
+  AND sp.id_test_passage = tp.id_test_passage
+```
+Cette double égalité garantit que le résultat récupéré (`sp.state_stage`, `sp.commentary`) correspond bien à **cette étape précise** lors de **ce passage de test précis** dans la campagne.
+
+**Étape 3 :**
+Filtrage sur l'identifiant de la campagne souhaitée (`AND c.id_campaign = %s`) et sélection de l'ensemble des colonnes descriptives (campagne, jeu de tests, test, étape) ainsi que les états et commentaires associés.
+
+---
+### Requête 10 : 
+![image](https://hackmd.io/_uploads/BklEX1HEJQe.png)
+
+**Enoncé** : L'objectif est d'afficher pour tous le jeux de test de la campagne de type regression, tout les tests dans la table passage test qui correspondent 
+```
+SELECT id_test,
+       test_state,
+       test_passage_at
+FROM test_passage
+WHERE id_test_set IN (SELECT id_test_set
+                      FROM test_set
+                      WHERE id_campaign = %s
+                      AND test_set_type = 'NON_REGRESSION');
+```
+**ANALYSE**: 
+**Étape 1 :**
+Identification des jeux de tests de non-régression associés à la campagne demandée en filtrant la table `test_set` sur l'identifiant de la campagne (`id_campaign = %s`) et le type de jeu de tests (`test_set_type = 'NON_REGRESSION'`) :
+```sql
+SELECT id_test_set
+FROM test_set
+WHERE id_campaign = %s
+  AND test_set_type = 'NON_REGRESSION'
+```
+
+**Étape 2 :**
+Récupération des identifiants des tests (`id_test`) ainsi que de leurs résultats (`test_state` et `test_passage_at`) depuis la table `test_passage` via un filtrage ensembliste avec l'opérateur `IN`. Une même campagne pouvant comporter plusieurs jeux de tests de non-régression (par exemple lors de plusieurs itérations de correction), l'opérateur `IN` permet de récupérer tous les passages de tests rattachés à l'ensemble de ces jeux sans risquer de dupliquer les lignes. De plus, les informations de résultat et la référence du test étant directement stockées dans `test_passage`, il est inutile de joindre la table `Test` lorsque seul le bilan d'exécution est attendu.
+```sql
+WHERE id_test_set IN (...)
+```
+
+---
+### Requête 11 : 
+![image](https://hackmd.io/_uploads/SkGPeHN1mx.png)
+
+**Ennoncé** : L'objectif de cette requete est de récupérer pour un test donné tout les resultats, c'est a dire toutes les fois ou il c'est trouvé dans passage test 
+```sql
+SELECT t.id_test,
+       t.test_name,
+       tp.id_test_passage,
+       tp.test_state,
+       tp.test_passage_at
+FROM Test AS t,
+     Test_passage AS tp
+WHERE t.id_test = tp.id_test
+  AND t.id_test = %s
+```
+**ANALYSE**:
+**Étape 1 :**
+Jointure entre les tables `Test` et `Test_passage` via la clé étrangère `tp.id_test` afin d'associer les informations descriptives du test (`t.test_name`) à chacun de ses passages (`tp.id_test_passage`, `tp.test_state`, `tp.test_passage_at`). Le résultat global et la date d'exécution étant directement stockés dans `Test_passage` (maintenus automatiquement par le déclencheur `update_test_passage_state`), il est inutile de joindre les tables `Stage_passage`, `Test_set` ou `Campaign`, ce qui limite le coût de la requête aux deux seules tables nécessaires :
+```sql
+WHERE t.id_test = tp.id_test
+```
+
+**Étape 2 :**
+Filtrage sur l'identifiant du test ciblé (`AND t.id_test = %s`) passé en paramètre via `psycopg2` afin de sécuriser l'exécution contre les injections SQL et d'isoler uniquement l'historique du test demandé :
+```sql
+  AND t.id_test = %s
+```
+
+
+---
+![image](https://hackmd.io/_uploads/BkH7-BVkXg.png)
+
+### Requête 12 : 
+
+```sql 
+SELECT count(DISTINCT tp.id_tester) as count_tester
+FROM test_passage tp
+JOIN test_set ts ON ts.id_test_set = tp.id_test_set
+WHERE ts.id_campaign = %s
+``` 
+**ANALYSE**:
+La jointure entre `test_passage` et `test_set` permet de filtrer sur la campagne ciblé, il suffit donc de faire un COUNT sur les différent id_tester
+
+---
+### Requête 13
+![image](https://hackmd.io/_uploads/BJMhUH417x.png)
+
+**Énoncé :** Afficher pour chaque testeur le nombre de tests effectués.
+
+```sql
+SELECT tp.id_tester, t.tester_name, COUNT(id_test) AS count_test
+FROM test_passage tp
+JOIN tester t ON t.id_tester = tp.id_tester
+GROUP BY tp.id_tester, t.tester_name;
+```
+**ANALYSE :** 
+L'objectif est de comptabiliser le nombre total d'exécutions de tests réalisées par chaque testeur. On effectue une jointure interne (`JOIN`) entre `test_passage` et `tester` sur l'identifiant du testeur (`id_tester`) afin d'associer son nom à chaque passage enregistré.
+On regroupe ensuite les lignes par testeur (`GROUP BY tp.id_tester, t.tester_name`), puis on applique `COUNT(id_test)` pour calculer le nombre de tests effectués par chacun.
+
+---
+### Requête 14 
+![image](https://hackmd.io/_uploads/HyjFIHVy7g.png)
+
+**Énoncé** : L'objectif est en parcourant plusieurs table de trouver toutes les information relié à chaque campagne 
+
+```sql
+SELECT campaign_name, start_at, end_at, ts.test_set_type, t.id_test, test_state, test_name
+FROM Campaign as c, Test_set as ts, Test_passage as tp, Test as t 
+WHERE c.id_campaign = ts.id_campaign
+AND ts.id_test_set = tp.id_test_set
+AND tp.id_test = t.id_test 
+AND tp.test_state != 'WAITING'
+AND tp.test_passage_at IS NOT NULL
+ORDER BY c.id_campaign;
+```
+
+**Analyse** : 
+**Étape 1 :**
+Parcours de la hiérarchie entre les campagnes, les jeux de tests, les passages de tests et les définitions des tests via des jointures internes implicites dans la clause `WHERE` (`Campaign` $\rightarrow$ `Test_set` $\rightarrow$ `Test_passage` $\rightarrow$ `Test`). Contrairement à une requête d'agrégation (`COUNT`, `SUM`), l'énoncé demande ici le détail de chaque test exécuté par campagne : aucun `GROUP BY` n'est donc utilisé afin de conserver la granularité ligne par ligne de chaque passage de test tout en conservant la syntaxe de jointure homogène avec le reste du projet :
+```sql
+WHERE c.id_campaign = ts.id_campaign
+  AND ts.id_test_set = tp.id_test_set
+  AND tp.id_test = t.id_test
+```
+
+**Étape 2 :**
+Filtrage des passages afin de ne retenir que les tests **effectivement réalisés** (`tp.test_state != 'WAITING'` et `tp.test_passage_at IS NOT NULL`). Cette double condition garantit que les tests simplement planifiés dans une campagne mais pas encore déroulés soient écartés du bilan :
+```sql
+  AND tp.test_state != 'WAITING'
+  AND tp.test_passage_at IS NOT NULL
+``` 
+et pour terminer order by afin de regrouper les campagnes entre elle
+
+---
+
+### Requête 15
+![image](https://hackmd.io/_uploads/S1joXrPJXg.png)
+
+**Énoncé :** L'objectif est de trouver les exigences qui, dans la table `Test_passage`, n'ont aucun échec (`'KO'`) associé parmi les tests qu'elles contiennent.
+
+```sql
+-- Méthode 1 : Sous-requêtes imbriquées (NOT IN)
+SELECT *
+FROM Requirement
+WHERE id_requirement NOT IN (
+    SELECT id_requirement
+    FROM Requirement_test
+    WHERE id_test IN (
+        SELECT id_test
+        FROM Test_passage
+        WHERE test_state = 'KO'
+    )
+);
+
+-- Méthode 2 : Sous-requête corrélée (NOT EXISTS)
+SELECT r.*
+FROM Requirement AS r
+WHERE NOT EXISTS (
+    SELECT *
+    FROM Requirement_test AS rt,
+         Test_passage AS tp
+    WHERE rt.id_requirement = r.id_requirement
+      AND rt.id_test = tp.id_test
+      AND tp.test_state = 'KO'
+);
+```
+
+**Analyse :** Ici, on remarque directement que l'on doit afficher des données n'appartenant qu'à une seule table (`Requirement`), on peut donc réaliser la requète de deux facons différente, sous requêtes ou jointure gauche. Une jointure interne classique (`INNER JOIN`) ne suffit pas, car elle filtrerait ligne par ligne (une exigence ayant un test `'OK'` et un test `'KO'` resterait affichée). On privilégie donc soit une négation par sous-requête (`NOT IN` ou `NOT EXISTS`, cette dernière étant plus sûre face aux valeurs `NULL`), soit une jointure externe gauche (`LEFT JOIN ... IS NULL`).
+
+EXPLOSION !
+![explosion](https://hackmd.io/_uploads/SyxVeUBPJXe.gif)
+
+
+
+
+---
+### Requête 16
+![image](https://hackmd.io/_uploads/S1TlfeUyme.png)
+
+**Énoncé :** L'objectif est d'afficher toutes les exigences triées par le nombre de résultats de tests en succès (`OK`).
+
+```sql
+SELECT r.id_requirement, 
+       r.requirement_name, 
+       r.requirement_description, 
+       COUNT(tp.id_test_passage) AS nb_tests_ok
+FROM requirement r
+LEFT JOIN requirement_test rt ON rt.id_requirement = r.id_requirement
+LEFT JOIN test_passage tp ON tp.id_test = rt.id_test AND tp.test_state = 'OK'
+GROUP BY r.id_requirement, r.requirement_name, r.requirement_description
+ORDER BY nb_tests_ok DESC;
+```
+
+**ANALYSE :**
+
+**Étape 1 :**
+Mise en place de jointures à gauches (`LEFT JOIN`) successives entre la table des exigences (`requirement`) et l'association (`requirement_test`), puis avec (`test_passage`). L'utilisation du `LEFT JOIN` est ici garantit qu'aucune exigence ne sera omise du classement, y compris celles qui n'ont encore aucun test associé ou qui ne comptabilisent aucun succès à ce jour.
+
+**Étape 2 :**
+Filtrage direct au sein de la condition de jointure (`AND tp.test_state = 'OK'`) afin de ne comptabiliser que les exécutions de tests ayant abouti à un résultat validé. L'utilisation de  `COUNT(tp.id_test_passage)` permet de dénombrer exactement le nombre de validations obtenues par exigence.
+
+**Étape 3 :**
+Regroupement des lignes par (`GROUP BY r.id_requirement, r.requirement_name, r.requirement_description`) et tri décroissant du résultat (`ORDER BY nb_tests_ok DESC`).
+
+---
+### Requête 17 
+
+![image](https://hackmd.io/_uploads/rkIbuBDkXx.png)
+
+**Énoncé :** L'objectif est de trouver les tests qui ne se trouvent pas dans `Test_passage`, c'est-à-dire ceux qui n'ont jamais été réalisés.
+
+```sql
+-- Méthode 1 : Sous-requête (NOT IN)
+SELECT *
+FROM Test
+WHERE id_test NOT IN (
+    SELECT id_test
+    FROM Test_passage
+);
+
+-- Méthode 2 : Sous-requête corrélée (NOT EXISTS)
+SELECT t.*
+FROM Test AS t
+WHERE NOT EXISTS (
+    SELECT *
+    FROM Test_passage AS tp
+    WHERE tp.id_test = t.id_test
+);
+```
+
+**Analyse :** On cherche ici à afficher uniquement les enregistrements de la table `Test` qui ne possèdent aucune correspondance dans `Test_passage`. On utilise donc soit une sous-requête d'exclusion (`NOT IN` ou `NOT EXISTS`, cette dernière étant immunisée contre d'éventuelles valeurs `NULL`), 
+
+---
+
+### Requête 18 
+
+![image](https://hackmd.io/_uploads/S1CJOHvJXl.png)
+
+**Énoncé :** L'objectif de cette requête est similaire à celui de la requête 15/16, mais appliqué cette fois aux testeurs (`Tester`) n'ayant jamais eu de test en échec (`'KO'`).
+
+```sql
+-- Méthode 1 : Sous-requête (NOT IN)
+SELECT *
+FROM Tester
+WHERE id_tester NOT IN (
+    SELECT id_tester
+    FROM Test_passage
+    WHERE test_state = 'KO'
+);
+
+-- Méthode 2 : Jointure externe gauche (LEFT JOIN / IS NULL)
+SELECT DISTINCT te.*
+FROM Tester AS te
+LEFT JOIN Test_passage AS tp
+       ON te.id_tester = tp.id_tester
+      AND tp.test_state = 'KO'
+WHERE tp.id_test_passage IS NULL;
+```
+
+**Analyse :** Comme précédemment, on ne souhaite afficher que les attributs d'une seule table (`Tester`) sous une contrainte d'absence dans `Test_passage`. Deux approches sont possibles : l'exclusion par sous-requête (`NOT IN` ou `NOT EXISTS`) ou le `LEFT JOIN` filtré sur `IS NULL`. Dans la seconde méthode, le placement de la condition `tp.test_state = 'KO'` directement dans la clause `ON` est essentiel : il permet de conserver les testeurs n'ayant jamais eu d'échec (y compris ceux n'ayant passé aucun test ou uniquement des tests `'OK'`) tout en éliminant ceux ayant au moins un `'KO'`.
+
+---
+
+### Requête 19
+![image](https://hackmd.io/_uploads/H1OIzSwkQl.png)
+
+```sql
+SELECT t.id_tester, t.tester_name, count(id_test) as nb_test
+FROM test_passage tp
+JOIN tester t ON t.id_tester = tp.id_tester
+GROUP BY t.id_tester, t.tester_name
+HAVING count(id_test) > (
+    SELECT AVG(nb_tests) as average
+    FROM (
+    SELECT tp.id_tester, t.tester_name, count(id_test) as nb_tests
+    FROM test_passage tp
+    JOIN tester t ON t.id_tester = tp.id_tester
+    GROUP BY tp.id_tester, t.tester_name
+    ) 
+)
+```
+
+**ANALYSE :**
+
+**Étape 1 :**
+Réalisation d'une jointure interne (`JOIN`) entre `test_passage` et `tester` pour associer chaque passage de test au nom de l'utilisateur l'ayant effectué. 
+
+**Étape 2 :**
+Regroupement des lignes par identifiant et nom du testeur `GROUP BY t.id_tester, t.tester_name` et calcul du volume total de tests exécutés par chacun à l'aide de la fonction d'agrégation `COUNT(id_test)`.
+
+**Étape 3 :**
+Filtrage du résultat à l'aide de la clause `HAVING`. Celle-ci compare le total de tests de chaque testeur au résultat d'une sous-requête. Cette sous-requête calcule la moyenne `AVG(nb_tests)` du nombre d'exécutions réalisées par l'ensemble des testeurs.
+
+---
+### Requête 20
+![image](https://hackmd.io/_uploads/BJYCVSP1Ql.png) ICI AMBIGUE A REDEMANDE SIL VEUT QUON AFFICHE "Test échoué..."
+
+```sql
+SELECT t.id_test, t.test_name, t.test_description, t.condition_init, t.id_plan, tp.test_state
+FROM test_passage tp
+JOIN test t ON t.id_test = tp.id_test
+WHERE tp.id_test_set = %s
+```
+**ANALYSE :**
+
+**Étape 1 :**
+Mise en place d'une jointure interne (`JOIN`) entre`test_passage` et `test` sur l'identifiant commun (`tp.id_test = t.id_test`). Cela permet de lier l'historique d'un passage aux informations du test concerné (nom, description, conditions initiales et plan associé).
+
+**Étape 2 :**
+Filtrage des résultats par l'identifiant du jeu de tests (`WHERE tp.id_test_set = %s`) passé en paramètre de la requête API.
+
+**Étape 3 :**
+Récupération de l'état d'exécution de chaque test (`tp.test_state`), permettant ainsi d'obtenir une vision globale de l'avancement du jeu de tests.
+
+---
+### Requête 21 
+![image](https://hackmd.io/_uploads/rJjcaBOJQl.png)
+
+**Énnoncé :** 
+
+```sql
+SELECT r.*, MAX(tp.test_passage_at) as last_test_at
+FROM requirement r
+JOIN requirement_test rt ON r.id_requirement = rt.id_requirement
+JOIN test_passage tp ON tp.id_test = rt.id_test
+WHERE (tp.id_test, tp.test_passage_at) IN (
+    SELECT id_test, MAX(test_passage_at)
+    FROM test_passage
+    GROUP BY id_test
+) 
+GROUP BY r.id_requirement, r.requirement_name, r.requirement_description
+ORDER BY last_test_at ASC;
+```
+**Analyse**
+
+**Étape 1 :**
+Mise en place d'une sous-requête permettant d'isoler le dernier passage en date pour chaque test (`SELECT id_test, MAX(test_passage_at) FROM test_passage GROUP BY id_test`).
+
+**Étape 2 :**
+Réalisation de jointures successives entre la table des exigences (`requirement`), la table `requirement_test` et la table filtrée des passages de tests (`test_passage`).
+
+**Étape 3 :**
+Regroupement des lignes par les attributs de l'exigence (`GROUP BY r.id_requirement, r.requirement_name, r.requirement_description`) et calcul de la date de la dernière activité  pour chaque exigence via la fonction `MAX(tp.test_passage_at)`. Le résultat est ensuite trié par ordre chronologique croissant (`ORDER BY last_test_at ASC`) pour faire apparaître en premier les exigences testées le plus anciennement.
+
+---
+### Requête 22
+![image](https://hackmd.io/_uploads/ryojTHukXl.png)
+
+**Énoncé :** L'objectif de cette derniere question est de récupérer plusieurs infos sur les exigences en mélangeant un grand nombre de notion du sql et en devant gerer des résultats n'ayant pas le meme objectif dans la même requête, c'est a dire gerer qu'un requête à eu besoin d'un groupe by par rapport aux autre etc 
+
+```sql
+SELECT r.id_requirement,
+       r.requirement_name,
+       COUNT(DISTINCT rt.id_test) AS nb_test_total, --distincte si un test est passé plusieurs fois
+       CASE
+           WHEN COUNT(CASE WHEN tp.test_state = 'KO' THEN 1 END) > 0 THEN 'KO' -- des qqu'un test est ko on STOP
+           WHEN COUNT(tp.id_test_passage) = 0 THEN 'Non testée' -- grace a la jointure gauche on a aussi les non teste
+           ELSE 'OK'
+       END AS etat_exigence,
+       COUNT(DISTINCT CASE WHEN tp.test_state = 'KO' THEN tp.id_test END) AS nb_tests_ko, --condition ici afin de ne pas supprimer pour les autres resultat avec un where
+       -- RANK() et OVER trouvés sur internet car on ne connaissait pas : permet de classer les exigences selon leur nombre de tests KO croissant sans écraser les lignes du GROUP BY
+       RANK() OVER (
+           ORDER BY COUNT(DISTINCT CASE WHEN tp.test_state = 'KO' THEN tp.id_test END) ASC
+       ) AS rang
+FROM Requirement AS r
+JOIN Requirement_test AS rt
+  ON r.id_requirement = rt.id_requirement
+LEFT JOIN Test_passage AS tp --LEFT join afin de garder aussi les exigences dont les tests ne sont pas encore réalisé
+       ON rt.id_test = tp.id_test
+GROUP BY r.id_requirement, r.requirement_name
+ORDER BY rang ASC; --tri final pour afficher les lignes dans l'ordre du classement
+```
+
+**Analyse et démarche :**
+Pour construire cette requête complexe, nous avons procédé par étapes successives :
+1. **Base de départ (`JOIN` et `GROUP BY`) :** Nous avons d'abord relié `Requirement` et `Requirement_test` en regroupant par exigence afin de ne conserver que celles ayant au moins un test associé et d'en compter le total (avec `DISTINCT` pour éviter les doublons liés aux passages multiples).

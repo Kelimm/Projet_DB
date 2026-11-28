@@ -43,6 +43,5 @@ if __name__ == "__main__":
         create_triggers()
         insert_data()
         print("Connexion réussie et initialisation réussi")
-        conn.close()
     except Exception as e:
         print(f"Erreur connexion : {e}")

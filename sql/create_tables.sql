@@ -1,3 +1,21 @@
+-- Nettoyage pour repartir d'une base propre à chaque initialisation Python
+DROP TABLE IF EXISTS Stage_passage CASCADE;
+DROP TABLE IF EXISTS Test_passage CASCADE;
+DROP TABLE IF EXISTS Requirement_test CASCADE;
+DROP TABLE IF EXISTS Stage CASCADE;
+DROP TABLE IF EXISTS Test CASCADE;
+DROP TABLE IF EXISTS Test_set CASCADE;
+DROP TABLE IF EXISTS Campaign CASCADE;
+DROP TABLE IF EXISTS Tester CASCADE;
+DROP TABLE IF EXISTS Plan CASCADE;
+DROP TABLE IF EXISTS Requirement CASCADE;
+
+DROP DOMAIN IF EXISTS Type_state CASCADE;
+DROP DOMAIN IF EXISTS Test_set_type CASCADE;
+
+
+---------------------------------------------------
+-- DOMAINES
 CREATE DOMAIN Type_state 
 AS VARCHAR(7)
 CHECK (VALUE IN ('OK', 'KO', 'WAITING'));
@@ -5,7 +23,10 @@ CHECK (VALUE IN ('OK', 'KO', 'WAITING'));
 CREATE DOMAIN Test_set_type
 AS VARCHAR(14)
 CHECK (VALUE IN ('Non_regression', 'Functional'));
+---------------------------------------------------
 
+---------------------------------------------------
+-- TABLES
 CREATE TABLE Requirement (
     id_requirement SERIAL PRIMARY KEY,
     requirement_name VARCHAR(50) NOT NULL,
@@ -21,7 +42,7 @@ CREATE TABLE Test (
     id_test SERIAL PRIMARY KEY,
     test_name VARCHAR(50) NOT NULL,
     test_description VARCHAR(255),
-    initial_condition VARCHAR(255),
+    condition_init VARCHAR(255),
     id_plan INT NOT NULL REFERENCES Plan(id_plan) ON DELETE CASCADE
 );
 
@@ -74,3 +95,4 @@ CREATE TABLE Stage_passage (
     id_stage INT NOT NULL REFERENCES Stage(id_stage) ON DELETE CASCADE,
     id_test_passage INT NOT NULL REFERENCES Test_passage(id_test_passage) ON DELETE CASCADE
 );
+---------------------------------------------------

@@ -478,7 +478,7 @@ def never_fail():
         cur.close()
         conn.close()
 
-    return jsonify({"no_fail": no_fail}), 200
+    return jsonify(no_fail), 200
 
 
 @requirements_bp.route("/requirements/sorted-by-last-test-date", methods=['GET'])
