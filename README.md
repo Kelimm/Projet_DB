@@ -1,6 +1,4 @@
----
-
-## Base de données relationnelle : Projet
+# Base de données relationnelle : Projet
 |||
 |-|-|
 | *RADI* |*Kelim*|
@@ -125,19 +123,19 @@ Après cette suppression, on obtient une **matrice des DF doublement simplifiée
 Lors de l'analyse du cahier des charges, plusieurs zones d'ombre ou formulations implicites ont nécessité des arbitrages méthodologiques. Ces hésitations se sont concentrées sur deux phases majeures de la conception : l'élaboration du dictionnaire de données et l'identification des dépendances fonctionnelles.
 
 #### 1. Hypothèses liées à la construction du dictionnaire de données
-La première étape a consisté à extraire l'ensemble des propriétés pertinentes du texte, ce qui a soulevé plusieurs interrogations quant à l'exhaustivité et la nature des attributs :
+La première étape a consisté à extraire l'ensemble des propriétés pertinentes du texte, ce qui a soulevé plusieurs interrogations quant à l'utilisation et la nature des attributs :
 
 * **Identification des acteurs (l'entité `Testeur`) :** Le contexte initial décrit le fonctionnement des campagnes et des passages de tests sans mentionner explicitement la notion d'utilisateur. Ce n'est qu'à la lecture des requêtes attendues (notamment les requêtes 12, 13, 18 et 19 mentionnant les « testeurs ») que la nécessité de créer une entité dédiée (`id_testeur`, `nom_testeur`) s'est imposée pour assurer le suivi des exécutions.
 * **Propriétés implicites des entités :** L'énoncé précise que chaque test est nommé et composé de conditions initiales et d'étapes, mais n'indique pas s'il possède une description globale. Par souci de clarté fonctionnelle, nous avons fait l'hypothèse d'ajouter un attribut `description_test` (de même que `description_exigence` et `nom_etape`) afin de rendre les objets exploitables en entreprise. De même, pour `Campagne`, l'énoncé mentionne la validation d'une « version du logiciel » ainsi que le filtrage de tests « entre deux dates » (requête 7) : nous en avons déduit la présence des attributs `version_logiciel`, `date_debut` et `date_fin`.
-* **Distinction entre données stockées et données calculées :** Le sujet indique que l'application doit fournir « l'état de validation des exigences logicielles en fonction du dernier résultat des tests passés ». Nous avons fait le choix de ne pas intégrer cet état comme un attribut physique dans le dictionnaire de données (ni dans la table `Exigence`), considérant qu'il s'agit d'une donnée calculée dynamiquement par requêtage afin d'éviter toute redondance ou incohérence d'information.
-* **Granularité des statuts :** L'énoncé évoque un état « Passé » ou « Échoué », mais les spécifications techniques mentionnent également l'état « non passé » lors de l'initialisation, ainsi que « Test en cours » (requête 20). Nous avons donc retenu un domaine de valeurs étendu pour les attributs d'état (`etat_test` et `etat_etape`) afin de couvrir l'ensemble du cycle de vie d'une exécution.
+* **Distinction entre données stockées et données calculées :** Le sujet indique que l'application doit fournir « l'état de validation des exigences logicielles en fonction du dernier résultat des tests passés ». Nous avons fait le choix de ne pas intégrer cet état comme un attribut physique dans le dictionnaire de données (ni dans la table `Exigence`), considérant qu'il s'agit d'une donnée calculée par requêtage afin d'éviter toute redondance ou incohérence d'information.
+* **statuts  tests et etapes:** L'énoncé évoque un état « Passé » ou « Échoué », mais les spécifications techniques mentionnent également l'état « non passé » lors de l'initialisation, ainsi que « Test en cours » (requête 20). Nous avons donc retenu un domaine de valeurs étendu pour les attributs d'état (`etat_test` et `etat_etape`) afin de couvrir l'ensemble du cycle de vie d'une exécution.
 
-#### 2. Arbitrages sur les dépendances fonctionnelles (Entités vs Associations)
+#### 2. Hésitation sur les dépendances fonctionnelles (Entités vs Associations)
 À ce stade de la modélisation, la principale difficulté a concerné le statut de `Passage_test` et `Passage_etape`. Nous avons hésité entre les modéliser comme de simples **associations porteuses d'attributs** (par exemple, une association *Exécuter* reliant un test, un testeur et un jeu de test, portant la date et le résultat) ou comme des **entités à part entière** possédant leur propre identifiant.
 
-Initialement, les transformer en entités semblait discutable, car elles ne contenaient pas d'informations descriptives statiques propres et l'état d'un test résulte d'un calcul automatique à partir de ses étapes. Cependant, après plusieurs itérations sur la matrice des dépendances fonctionnelles, nous avons conclu qu'il était indispensable d'en faire des **entités distinctes** (`id_passage_test` et `id_passage_etape`) pour garantir la **traçabilité et l'historisation** des campagnes :
+Initialement, les transformer en entités semblait discutable, car elles ne contenaient pas d'informations statiques propres et l'état d'un test résulte d'un calcul automatique à partir de ses étapes. Cependant, après plusieurs itérations sur la matrice des dépendances fonctionnelles, nous avons conclu qu'il était indispensable d'en faire des **entités distinctes** (`id_passage_test` et `id_passage_etape`) pour garantir la **traçabilité** de certaines informations sur les campagnes :
 * Un même test peut être exécuté plusieurs fois au sein d'une même campagne (par exemple, un premier passage en échec, suivi d'un correction, puis d'un second passage réussi), ou rejoué par des testeurs différents. 
-* Une simple association entre `Test` et `Jeu_test` aurait écrasé l'historique des exécutions précédentes ou créé une clé primaire composée complexe. L'ajout d'identifiants propres permet ainsi de conserver l'ensemble des résultats dans le temps (indispensable pour répondre à la requête 11) et d'isoler chaque exécution d'étape pour y associer un commentaire spécifique.
+* Une simple association entre `Test` et `Jeu_test` aurait écrasé l'historique des exécutions précédentes . L'ajout d'identifiants propres permet ainsi de conserver l'ensemble des résultats dans le temps (indispensable pour répondre à la requête 11) et d'isoler chaque exécution d'étape pour y associer un commentaire spécifique.
 
 ## 2\. MCD
 
@@ -161,8 +159,6 @@ Initialement, les transformer en entités semblait discutable, car elles ne cont
    - max : vient des DF
    - min : vient des règles de gestion de l'énoncé (0 = facultatif, 1 = obligatoire)
 
-
-Ces deux associations n'ont pas de propriété.
 
 ### Choix des cardinalités minimales
 
@@ -228,28 +224,43 @@ Le choix dépend des cardinalités maximales.
 
 - **Association N,M** : on crée une **table de liaison** entre les deux tables. Elle contient les clés étrangères des deux tables, et ces deux clés forment ensemble sa clé primaire.
 - **Association 1,N** : la table du côté de cardinalité maximale **1** reçoit, en **clé étrangère**, la clé primaire de la table du côté **N**.
-- **Association 1,1** : le choix est libre. En général, la table qui a le moins d'attributs reçoit, en clé étrangère, la clé primaire de celle qui en a le plus. La clé étrangère doit être déclarée `UNIQUE`, sinon on retombe sur un 1,N.
+- **Association 1,1** : le choix est libre. En général, la table qui a le moins d'attributs reçoit, en clé étrangère, la clé primaire de celle qui en a le plus.
 
 
 **Nous obtenons donc les tables suivantes :**
 
-**CAMPAGNE**(id_campagne, nom_campagne, version_logiciel, date_debut,date_fin)
-**JEU_TEST**(*id_jeu_test,type_jeu_test,#id_campagne)
-**PASSAGE_TEST**(*id_passage_test,date_passage_test,etat_test,#id_jeu_test,#id_testeur,#id_test)
-**TESTEUR**(*id_testeur, nom_testeur)
-**PASSAGE_ETAPE**(*id_passage_etape, etat_etape, commentaire, #id_passage_test, #id_etape)
-**ETAPE**(*id_etape, nom_etape, description_etape, attendu, #id_test)
-**TEST**(*id_test,nom_test,description_test, condition_init, #id_plan)
-**PLAN**(*id_plan, nom_plan)
-**EXIGENCE-TEST**(*(#id_exigence,#id_test))
-**EXIGENCE**(*id_exigence,nom_exigence,description_exigence)
-
+- **CAMPAGNE** (<u>id_campagne</u>, nom_campagne, version_logiciel, date_debut, date_fin)
+- **JEU_TEST** (<u>id_jeu_test</u>, type_jeu_test, _#id_campagne!_)
+- **PASSAGE_TEST** (<u>id_passage_test</u>, date_passage_test, etat_test, _#id_jeu_test!_, _#id_testeur?_, _#id_test!_)
+- **TESTEUR** (<u>id_testeur</u>, nom_testeur)
+- **PASSAGE_ETAPE** (<u>id_passage_etape</u>, etat_etape, commentaire, _#id_passage_test!_, _#id_etape!_)
+- **ETAPE** (<u>id_etape</u>, nom_etape, description_etape, attendu, _#id_test!_)
+- **TEST** (<u>id_test</u>, nom_test, description_test, condition_init, _#id_plan!_)
+- **PLAN** (<u>id_plan</u>, nom_plan)
+- **EXIGENCE-TEST** (<u>_#id_exigence_</u>, <u>_#id_test_</u>)
+- **EXIGENCE** (<u>id_exigence</u>, nom_exigence, description_exigence)
  
 ## 3\.	Justification des choix de conception sur ordinateur
 
 ### creation des tables et domaines(SQL)
-        
-Nous commençons par créer nos tables et deux domaines en sql 
+
+#### 1. Choix des types de données et domaines
+* **Domaines personnalisés (`Type_state`, `Test_set_type`) :** L'utilisation de `CREATE DOMAIN` avec contrainte `CHECK` verrouille l'intégrité des valeurs métiers dès la couche base de données (`'OK'`, `'KO'`, `'WAITING'` et `'Non_regression'`, `'Functional'`) .
+* **Identifiants (`SERIAL PRIMARY KEY`) :** Garantit l'auto-incrémentation et l'unicité des clés primaires artificielles sur l'ensemble des entités, à l'exception de la table d'association `Requirement_test` qui utilise une clé primaire composite `(id_test, id_requirement)` pour empêcher les doublons de liaison.
+* **Chaînes de caractères bornées (`VARCHAR(n)`) :** Dimensionnées selon l'usage métier : `20` pour un numéro de version, `50` pour les libellés courts (noms), et `255` pour les champs descriptifs (`description`, `expectation`, `initial_condition`, `commentary`) afin de limiter l'empreinte mémoire.
+* **Temporalité (`DATE` vs `TIMESTAMP`) :** `DATE` suffit pour bornes calendaires d'une campagne (`start_at`, `end_at`), tandis que `TIMESTAMP` est indispensable sur `test_passage_at` pour tracer l'horodatage précis de l'exécution d'un test.
+
+#### 2. Gestion des autorisations de NULL
+* **Champs obligatoires (`NOT NULL`) :** Tous les noms, clés étrangères structurelles, résultats attendus (`expectation`), statuts (`DEFAULT 'WAITING'`) et dates de début de campagne sont bloqués à `NOT NULL` pour garantir qu'aucune entité inexploitable ou orpheline ne soit insérée.
+* **Champs facultatifs (`NULL` autorisé) :**
+  * **Descriptions et commentaires** (`requirement_description`, `test_description`, `initial_condition`, `stage_description`, `commentary`) : ne sont pas toujours nécessaires pour des cas de tests simples.
+  * **Données liées au cycle de vie** (`end_at`, `test_passage_at`) : restent à `NULL` tant que la campagne est en cours ou que le passage de test est en attente (`'WAITING'`).
+  * **Assignation humaine** (`id_tester`) : un test peut être planifié dans un jeu de tests avant qu'un testeur ne soit désigné.
+
+#### 3. Stratégies de supression (`ON DELETE`)
+* **Suppression en cascade (`ON DELETE CASCADE`) :** Appliquée sur toutes les relations de composition forte (ex. : supprimer un `Plan` supprime ses `Test`, qui suppriment leurs `Stage` et leurs associations `Requirement_test` ; supprimer une `Campaign` supprime ses `Test_set`, ses `Test_passage` et ses `Stage_passage`). Cela garantit l'absence d'enregistrements orphelins lors du nettoyage d'une branche complète.
+* **Mise à `NULL` (`ON DELETE SET NULL`) :** Appliquée uniquement sur `Test_passage(id_tester)`. Si un testeur quitte l'équipe et que son compte est supprimé de `Tester`, l'historique d'exécution des tests et leurs résultats sont conservés en base sans perte de traçabilité.
+         
 
 ``` sql
 CREATE DOMAIN Type_state 
@@ -329,7 +340,7 @@ CREATE TABLE Stage_passage (
     id_test_passage INT NOT NULL REFERENCES Test_passage(id_test_passage) ON DELETE CASCADE
 );
 ```
-
+#rajouter justification 
 ### Identification des triggers nécessaires
 
 Les tables étant créées, nous passons à la création des triggers. Pour déterminer lesquels sont nécessaires, nous relisons l'énoncé et repérons les termes comme « automatiquement » ou « en fonction de », qui indiquent qu'une donnée doit être mise à jour d'elle-même à la suite d'un ajout, d'une modification ou d'une suppression dans une autre table. Nous en retenons deux.
@@ -446,7 +457,7 @@ EXECUTE FUNCTION update_test_passage_state();
 **Raisonnement :** bien que ce trigger ne soit pas explicitement mentionné dans l'énoncé, il découle d'une règle d'intégrité métier indispensable : lorsqu'un test est déroulé, on ne doit pouvoir saisir que les résultats de ses propres étapes, et non celles d'un autre test. Dans le modèle relationnel, `Stage_passage` référence à la fois `Stage` et `Test_passage` (qui pointent tous deux vers `Test`). Une contrainte `CHECK` classique ne pouvant pas vérifier la correspondance entre plusieurs tables, ce trigger contrôle l'appartenance de l'étape au test avant chaque écriture.
 
 **Justification à partir du MEA :**
-Sur le modèle entité-association, on observe un cycle entre les entités `PASSAGE_ETAPE`, `ETAPE`, `PASSAGE_TEST` et `TEST`[cite: 1]. Une ligne de `PASSAGE_ETAPE` est reliée à un `TEST` par deux chemins distincts : d'une part via l'étape concernée (`PASSAGE_ETAPE` $\rightarrow$ `ETAPE` $\rightarrow$ `TEST`), et d'autre part via le test en cours d'exécution (`PASSAGE_ETAPE` $\rightarrow$ `PASSAGE_TEST` $\rightarrow$ `TEST`)[cite: 1].
+Sur le modèle entité-association, on observe un cycle entre les entités `PASSAGE_ETAPE`, `ETAPE`, `PASSAGE_TEST` et `TEST`. Une ligne de `PASSAGE_ETAPE` est reliée à un `TEST` par deux chemins distincts : d'une part via l'étape concernée (`PASSAGE_ETAPE` $\rightarrow$ `ETAPE` $\rightarrow$ `TEST`), et d'autre part via le test en cours d'exécution (`PASSAGE_ETAPE` $\rightarrow$ `PASSAGE_TEST` $\rightarrow$ `TEST`).
 
 Or, les cardinalités et clés étrangères du modèle relationnel ne garantissent pas que ces deux chemins aboutissent au **même** `TEST`. Ce trigger est donc nécessaire pour fermer cette contrainte d'intégrité cyclique : il vérifie que le `TEST` associé à `ETAPE` est strictement identique au `TEST` associé à `PASSAGE_TEST` avant d'autoriser l'enregistrement d'un résultat.
 
@@ -522,6 +533,9 @@ Dans cette partie, les questions sont numérotées comme dans l'énoncé pour é
 2. Identification de la demande
 3. Requête SQL correspondante
 
+
+Pour quelques requêtes relativement courtes, nous ajouterons leur expression en algèbre relationnelle formulée en amont afin de bien formaliser les attentes de la question.
+
 ---
 
 ### Requête 1
@@ -530,6 +544,7 @@ Dans cette partie, les questions sont numérotées comme dans l'énoncé pour é
 
 **Énoncé :** L'objectif est d'afficher touts les elements de la table requirement 
 
+$$\pi_{\text{id_requirement}, \text{requirement_name}, \text{requirement_description}}(\text{Requirement})$$
 ```SQL
 SELECT *
 FROM requirement;
@@ -544,6 +559,8 @@ FROM requirement;
 
 
 **Énoncé :** petite erreur dans la question il faut inverser les mots test et exigence, l'objectif est donc d'afficher tous les tests associé a une exigence précise 
+
+$$\pi_{id\_test,\ test\_name}\Big(\sigma_{id\_requirement = x}(Requirement\_test) \bowtie_{Requirement\_test.id\_test = Test.id\_test} (Test)\Big)$$
 
 ```SQL
 SELECT rt.id_test, t.test_name
@@ -568,7 +585,6 @@ SELECT r.id_requirement,r.requirement_name,count(id_test) as nb_test
 FROM Requirement as r  
 LEFT JOIN Requirement_test as rt ON r.id_requirement = rt.id_requirement
 GROUP BY r.id_requirement
-ORDER BY r.id_requirement;
 ```
 
 **ANALYSE** : on veut compter un nombre de tests **par exigence**, ce qui implique un `COUNT` et un `GROUP BY`.
@@ -793,7 +809,7 @@ Filtrage sur l'identifiant de la campagne souhaitée (`AND c.id_campaign = %s`) 
 ![image](https://hackmd.io/_uploads/BklEX1HEJQe.png)
 
 **Enoncé** : L'objectif est d'afficher pour tous le jeux de test de la campagne de type regression, tout les tests dans la table passage test qui correspondent 
-```
+```sql
 SELECT id_test,
        test_state,
        test_passage_at
@@ -862,6 +878,8 @@ WHERE ts.id_campaign = %s
 ``` 
 **ANALYSE**:
 La jointure entre `test_passage` et `test_set` permet de filtrer sur la campagne ciblé, il suffit donc de faire un COUNT sur les différent id_tester
+
+$$\pi_{count\_tester}\Big(_{\emptyset}\gamma_{\text{COUNT\_DISTINCT}(id\_tester) \rightarrow count\_tester}\big(Test\_passage \bowtie_{Test\_passage.id\_test\_set = Test\_set.id\_test\_set} \sigma_{id\_campaign = x}(Test\_set)\big)\Big)$$
 
 ---
 ### Requête 13
@@ -991,6 +1009,8 @@ Regroupement des lignes par (`GROUP BY r.id_requirement, r.requirement_name, r.r
 
 **Énoncé :** L'objectif est de trouver les tests qui ne se trouvent pas dans `Test_passage`, c'est-à-dire ceux qui n'ont jamais été réalisés.
 
+$$\pi_{id\_test,\ test\_name,\ test\_description,\ initial\_condition,\ id\_plan}\Big(Test \triangleright_{Test.id\_test = Test\_passage.id\_test} Test\_passage\Big)$$
+
 ```sql
 -- Méthode 1 : Sous-requête (NOT IN)
 SELECT *
@@ -1077,6 +1097,8 @@ Filtrage du résultat à l'aide de la clause `HAVING`. Celle-ci compare le total
 ### Requête 20
 ![image](https://hackmd.io/_uploads/BJYCVSP1Ql.png) ICI AMBIGUE A REDEMANDE SIL VEUT QUON AFFICHE "Test échoué..."
 
+$$\pi_{id\_test,\ test\_name,\ test\_description,\ condition\_init,\ id\_plan,\ test\_state}\Big(\sigma_{id\_test\_set = x}(Test\_passage) \bowtie_{Test\_passage.id\_test = Test.id\_test} Test\Big)$$
+
 ```sql
 SELECT t.id_test, t.test_name, t.test_description, t.condition_init, t.id_plan, tp.test_state
 FROM test_passage tp
@@ -1156,3 +1178,10 @@ ORDER BY rang ASC; --tri final pour afficher les lignes dans l'ordre du classeme
 **Analyse et démarche :**
 Pour construire cette requête complexe, nous avons procédé par étapes successives :
 1. **Base de départ (`JOIN` et `GROUP BY`) :** Nous avons d'abord relié `Requirement` et `Requirement_test` en regroupant par exigence afin de ne conserver que celles ayant au moins un test associé et d'en compter le total (avec `DISTINCT` pour éviter les doublons liés aux passages multiples).
+2. **Intégration des résultats (`LEFT JOIN`) :** Nous avons ensuite rattaché la table `Test_passage` via une jointure externe gauche pour récupérer l'état des tests sans perdre les exigences dont les tests n'ont pas encore été joués.
+3. **Comptage des échecs et synthèse (`CASE WHEN`) :** Plutôt que de filtrer avec un `WHERE` (ce qui aurait supprimé les exigences à 0 échec), nous avons utilisé des conditions `CASE WHEN` directement dans le `SELECT` pour compter les tests `'KO'` et déduire l'état global de chaque exigence (`'KO'`, `'Non testée'` ou `'OK'`).
+4. **Classement (`RANK() OVER`) :** Ne connaissant pas de méthode native en SQL pour établir un rang après un `GROUP BY`, des recherches sur Internet nous ont permis de découvrir et d'appliquer la syntaxe `RANK() OVER (ORDER BY ... ASC)`, complétée par un `ORDER BY` final pour afficher les résultats dans l'ordre du classement.
+
+
+# Conclusion
+
