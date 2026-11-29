@@ -1,3 +1,9 @@
+from flask import Blueprint, jsonify, request
+from psycopg2 import DatabaseError
+from data_base import get_db_connection
+
+requirement_tests_bp = Blueprint("requirement_tests", __name__)
+
 # --------------------------------------------------------------------------------------------
 # REQUETES CRUD POUR REQUIREMENT_TEST (Table d'association) :
 
@@ -150,5 +156,4 @@ def delete_requirement_test(id_test, id_requirement):
         cur.close()
         conn.close()
 
-    return jsonify({
-        "message": f"Association (Test {id_test}, Requirement {id_requirement}) deleted successfully"
+    return jsonify({"message": f"Association (Test {id_test}, Requirement {id_requirement}) deleted successfully"}), 200

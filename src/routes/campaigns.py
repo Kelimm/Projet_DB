@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, request
 from psycopg2 import DatabaseError
 from data_base import get_db_connection
 
@@ -284,11 +284,20 @@ def campaigns_non_regression_tests(id_c):
         WHERE id_test_set IN (SELECT id_test_set
                       FROM test_set
                       WHERE id_campaign = %s
-                      AND test_set_type = 'NON_REGRESSION');
+                      AND type_test_set = 'NON_REGRESSION');
 
             """, (id_c,))
         
         test_non_r = cur.fetchall()
+        list_nr = []
+        for r in test_non_r:
+            list_nr.append(
+                {
+                    "id_test": r[0],
+                    "test_state": r[1],
+                    "test_passage_at": str(r[2]) if r[2] else None,
+                }
+            )
 
     except DatabaseError as e:
         return jsonify({"error": str(e)}), 500
@@ -297,7 +306,7 @@ def campaigns_non_regression_tests(id_c):
         cur.close()
         conn.close()
 
-    return jsonify({"test de non regression": test_non_r}), 200
+    return jsonify(test_non_r), 200
 
 
 @campaigns_bp.route("/campaigns/<int:id_c>/count-tester", methods=['GET'])
@@ -368,7 +377,30 @@ def campaign_test_book(id_c):
               AND c.id_campaign = %s
             """, (id_c,))
         
-        test_book = cur.fetchall()
+        res = cur.fetchall()
+        test_book = []
+        for r in res:
+            test_book.append(
+                {
+                    "id_campaign": r[0],
+                    "campaign_name": r[1],
+                    "id_test_set": r[2],
+                    "type_test_set": r[3],
+                    "id_test": r[4],
+                    "test_name": r[5],
+                    "test_description": r[6],
+                    "initial_condition": r[7],
+                    "id_test_passage": r[8],
+                    "test_state": r[9],
+                    "test_passage_at": str(r[10]) if r[10] else None,
+                    "id_stage": r[11],
+                    "stage_name": r[12],
+                    "stage_description": r[13],
+                    "expectation": r[14],
+                    "state_stage": r[15],
+                    "commentary": r[16],
+                }
+            )
 
     except DatabaseError as e:
         return jsonify({"error": str(e)}), 500
@@ -376,6 +408,8 @@ def campaign_test_book(id_c):
     finally:
         cur.close()
         conn.close()
+
+    return jsonify(test_book), 200
 
 @campaigns_bp.route("/campaigns/info", methods=['GET'])
 def campaigns_information():
@@ -396,7 +430,19 @@ def campaigns_information():
         AND tp.test_passage_at IS NOT NULL;
         """)
         res = cur.fetchall()
-
+        info_list = []
+        for r in res:
+            info_list.append(
+                {
+                    "campaign_name": r[0],
+                    "start_at": str(r[1]),
+                    "end_at": str(r[2]) if r[2] else None,
+                    "type_test_set": r[3],
+                    "id_test": r[4],
+                    "test_state": r[5],
+                    "test_name": r[6],
+                }
+            )
         
     except DatabaseError as e:
         return jsonify({"error": str(e)}), 500
@@ -405,4 +451,4 @@ def campaigns_information():
         cur.close()
         conn.close()
 
-    return jsonify({"campaign_information":res}), 200
+    return jsonify(info_list), 200

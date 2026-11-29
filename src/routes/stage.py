@@ -1,3 +1,9 @@
+from flask import Blueprint, jsonify, request
+from psycopg2 import DatabaseError
+from data_base import get_db_connection
+
+stages_bp = Blueprint("stages", __name__)
+
 # --------------------------------------------------------------------------------------------
 # REQUETES CRUD POUR STAGE :
 

@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, request
 from psycopg2 import DatabaseError
 from data_base import get_db_connection
 
@@ -20,7 +20,7 @@ def create_test():
 
     test_name = data.get("test_name")
     test_desc = data.get("test_description")
-    init_cond = data.get("initial_condition")
+    init_cond = data.get("condition_init")
     id_plan = data.get("id_plan")
 
     conn = get_db_connection()
@@ -29,9 +29,9 @@ def create_test():
     try:
         cur.execute(
             """
-            INSERT INTO test (test_name, test_description, initial_condition, id_plan)
+            INSERT INTO test (test_name, test_description, condition_init, id_plan)
             VALUES (%s, %s, %s, %s)
-            RETURNING id_test, test_name, test_description, initial_condition, id_plan;
+            RETURNING id_test, test_name, test_description, condition_init, id_plan;
             """,
             (test_name, test_desc, init_cond, id_plan)
         )
@@ -43,7 +43,7 @@ def create_test():
             "id_test": new_row[0],
             "test_name": new_row[1],
             "test_description": new_row[2],
-            "initial_condition": new_row[3],
+            "condition_init": new_row[3],
             "id_plan": new_row[4],
         }
 
@@ -69,7 +69,7 @@ def get_all_tests():
 
     try:
         cur.execute(
-            "SELECT id_test, test_name, test_description, initial_condition, id_plan FROM test;"
+            "SELECT id_test, test_name, test_description, condition_init, id_plan FROM test;"
         )
         res = cur.fetchall()
 
@@ -79,7 +79,7 @@ def get_all_tests():
                 "id_test": r[0],
                 "test_name": r[1],
                 "test_description": r[2],
-                "initial_condition": r[3],
+                "condition_init": r[3],
                 "id_plan": r[4],
             })
 
@@ -105,7 +105,7 @@ def test_by_id(id_t):
     try:
         cur.execute(
             """
-            SELECT id_test, test_name, test_description, initial_condition, id_plan
+            SELECT id_test, test_name, test_description, condition_init, id_plan
             FROM test
             WHERE id_test = %s;
             """,
@@ -121,7 +121,7 @@ def test_by_id(id_t):
             "id_test": res[0],
             "test_name": res[1],
             "test_description": res[2],
-            "initial_condition": res[3],
+            "condition_init": res[3],
             "id_plan": res[4],
         }
 
@@ -148,7 +148,7 @@ def update_test(id_t):
 
     test_name = data.get("test_name")
     test_desc = data.get("test_description")
-    init_cond = data.get("initial_condition")
+    init_cond = data.get("condition_init")
     id_plan = data.get("id_plan")
 
     conn = get_db_connection()
@@ -158,9 +158,9 @@ def update_test(id_t):
         cur.execute(
             """
             UPDATE test
-            SET test_name = %s, test_description = %s, initial_condition = %s, id_plan = %s
+            SET test_name = %s, test_description = %s, condition_init = %s, id_plan = %s
             WHERE id_test = %s
-            RETURNING id_test, test_name, test_description, initial_condition, id_plan;
+            RETURNING id_test, test_name, test_description, condition_init, id_plan;
             """,
             (test_name, test_desc, init_cond, id_plan, id_t)
         )
@@ -176,7 +176,7 @@ def update_test(id_t):
             "id_test": updated_row[0],
             "test_name": updated_row[1],
             "test_description": updated_row[2],
-            "initial_condition": updated_row[3],
+            "condition_init": updated_row[3],
             "id_plan": updated_row[4],
         }
 
@@ -231,7 +231,7 @@ def delete_test(id_t):
 
 
 
-@tests_bp.route("/tests/<date1>/<date2>", methods=['GET'])
+@tests_bp.route("/tests/dates/<date1>/<date2>", methods=['GET'])
 def test_in_date(date1, date2):
     """
     REQUETE QUESTION 7
@@ -289,7 +289,19 @@ def all_state_test(id_t):
 
             """, (id_t,))
         
-        resultat_test = cur.fetchall()
+        res = cur.fetchall()
+        resultat_test = []
+
+        for r in res:
+            resultat_test.append(
+                {
+                "id_test": r[0],
+                "test_name": r[1],
+                "id_test_passage": r[2],
+                "test_state": r[3],
+                "test_passage_at": r[4],
+                }
+            )
 
     except DatabaseError as e:
         return jsonify({"error": str(e)}), 500
@@ -298,9 +310,7 @@ def all_state_test(id_t):
         cur.close()
         conn.close()
 
-    return jsonify({"resultat_test": resultat_test}), 200
-
-    return jsonify({"Cahier de test de la campagne": test_book}), 200
+    return jsonify(resultat_test), 200
 
 @tests_bp.route("/tests/never-played", methods=["GET"])
 def never_play():
@@ -321,7 +331,18 @@ def never_play():
             );
         """)
 
-        no_play = cur.fetchall()
+        res = cur.fetchall()
+        no_play = []
+        for r in res:
+            no_play.append(
+                {
+                    "id_test": r[0],
+                    "test_name": r[1],
+                    "test_description": r[2],
+                    "conidition_init": r[3],
+                    "id_plan": r[4],
+                }
+            )
 
     except DatabaseError as e:
         return jsonify({"error": str(e)}), 500
@@ -330,5 +351,5 @@ def never_play():
         cur.close()
         conn.close()
 
-    return jsonify({"no_play": no_play}), 200
+    return jsonify(no_play), 200
 

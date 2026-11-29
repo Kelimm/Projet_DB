@@ -1,19 +1,21 @@
 from flask import Flask, jsonify
-from routes.requirements import requirements_bp
-from routes.testers import testers_bp
-from routes.tests import tests_bp
-from routes.campaigns import campaigns_bp
-from routes.tests_set import tests_set_bp
+from routes import *
 
 app = Flask(__name__)
 # Permet d'afficher les données dans l'ordre que l'on souhaite
 app.json.sort_keys = False
 
+# Enregistrement de tous les Blueprints (CRUD et requêtes spécifiques)
 app.register_blueprint(requirements_bp)
 app.register_blueprint(testers_bp)
 app.register_blueprint(tests_bp)
 app.register_blueprint(campaigns_bp)
 app.register_blueprint(tests_set_bp)
+app.register_blueprint(plans_bp)
+app.register_blueprint(stages_bp)
+app.register_blueprint(requirement_tests_bp)
+app.register_blueprint(test_passages_bp)
+app.register_blueprint(stage_passages_bp) 
 
 @app.route('/', methods=['GET'])
 def home():

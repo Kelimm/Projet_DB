@@ -1,5 +1,5 @@
 
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, request
 from psycopg2 import DatabaseError
 from data_base import get_db_connection
 
@@ -9,7 +9,7 @@ tests_set_bp = Blueprint("tests_set", __name__)
 # REQUETES CRUD POUR TEST_SET :
 
 # POST (CREATE)
-@test_sets_bp.route('/test-sets', methods=['POST'])
+@tests_set_bp.route('/test-sets', methods=['POST'])
 def create_test_set():
     """
     CREATE (POST) pour la table test_set
@@ -56,7 +56,7 @@ def create_test_set():
 
 
 # GET ALL
-@test_sets_bp.route('/test-sets', methods=['GET'])
+@tests_set_bp.route('/test-sets', methods=['GET'])
 def get_all_test_sets():
     """
     Renvoie tous les jeux de tests (test_set)
@@ -89,7 +89,7 @@ def get_all_test_sets():
 
 
 # GET (by_id)
-@test_sets_bp.route("/test-sets/<int:id_ts>", methods=['GET'])
+@tests_set_bp.route("/test-sets/<int:id_ts>", methods=['GET'])
 def test_set_by_id(id_ts):
     """
     Renvoie tout pour le jeu de tests d'id = id_ts
@@ -129,7 +129,7 @@ def test_set_by_id(id_ts):
 
 
 # UPDATE (PUT)
-@test_sets_bp.route('/test-sets/<int:id_ts>', methods=['PUT'])
+@tests_set_bp.route('/test-sets/<int:id_ts>', methods=['PUT'])
 def update_test_set(id_ts):
     """
     UPDATE (PUT) pour la table test_set
@@ -181,7 +181,7 @@ def update_test_set(id_ts):
 
 
 # DELETE
-@test_sets_bp.route("/test-sets/<int:id_ts>", methods=["DELETE"])
+@tests_set_bp.route("/test-sets/<int:id_ts>", methods=["DELETE"])
 def delete_test_set(id_ts):
     """
     DELETE pour la table test_set
