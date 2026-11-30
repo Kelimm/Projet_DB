@@ -120,14 +120,13 @@ WHERE t.id_test = tp.id_test
 
 --question 14
 
-SELECT campaign_name, start_at, end_at, ts.test_set_type, t.id_test, test_state, test_name
-FROM Campaign as c, Test_set as ts, Test_passage as tp, Test as t 
+SELECT c.id_campaign, c.campaign_name, c.start_at, c.end_at, 
+       ts.id_test_set, ts.test_set_type, 
+       t.id_test, t.test_name, tp.test_state
+FROM Campaign AS c, Test_set AS ts, Test_passage AS tp, Test AS t
 WHERE c.id_campaign = ts.id_campaign
-AND ts.id_test_set = tp.id_test_set
-AND tp.id_test = t.id_test 
-AND tp.test_state != 'WAITING'
-AND tp.test_passage_at IS NOT NULL
-ORDER BY c.id_campaign;
+  AND ts.id_test_set = tp.id_test_set
+  AND tp.id_test = t.id_test
 
 --question15 (deux versions car on demadande que des elemnts d'une table on peut donc faire sous requete et jointure
 
