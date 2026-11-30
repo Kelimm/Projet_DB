@@ -421,13 +421,14 @@ def campaigns_information():
 
     try:
         cur.execute("""
-        SELECT campaign_name, start_at, end_at, ts.type_test_set, t.id_test, test_state, test_name
-        FROM Campaign as c, Test_set as ts, Test_passage as tp, Test as t 
-        WHERE c.id_campaign = ts.id_campaign
-        AND ts.id_test_set = tp.id_test_set
-        AND tp.id_test = t.id_test 
-        AND tp.test_state != 'WAITING'
-        AND tp.test_passage_at IS NOT NULL;
+
+SELECT c.id_campaign, c.campaign_name, c.start_at, c.end_at, 
+       ts.id_test_set, ts.test_set_type, 
+       t.id_test, t.test_name, tp.test_state
+FROM Campaign AS c, Test_set AS ts, Test_passage AS tp, Test AS t
+WHERE c.id_campaign = ts.id_campaign
+  AND ts.id_test_set = tp.id_test_set
+  AND tp.id_test = t.id_test
         """)
         res = cur.fetchall()
         info_list = []
