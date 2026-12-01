@@ -231,8 +231,8 @@ def get_tests_by_test_set(id_ts):
             """
             SELECT t.id_test, t.test_name, t.test_description, t.condition_init, t.id_plan,
             CASE
-                WHEN (tp.test_state = 'KO') THEN 'Test echoué'
-                WHEN (tp.test_state = 'OK') THEN 'Test passé'
+                WHEN (tp.test_state = 'KO') THEN 'Test echoue'
+                WHEN (tp.test_state = 'OK') THEN 'Test passe'
                 WHEN (tp.test_state = 'WAITING') THEN 'Test en cours'
             END
             FROM test_passage tp

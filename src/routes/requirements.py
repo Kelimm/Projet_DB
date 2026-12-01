@@ -56,6 +56,38 @@ def create_requirement():
 
     return jsonify(new_req), 201  # Code HTTP "created"
 
+@requirements_bp.route("/requirements/<int:id_r>",methods=["PATCH"])
+def patch_requirement(id_r):
+    """
+    PATCH
+    """
+    data = request.get_json()
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        for key, item in data.items():
+            print(key)
+            print(item)
+            cur.execute(
+            f"""
+            UPDATE requirement
+                SET {key}  = %s
+                WHERE id_requirement = %s;
+            """,
+            (item, id_r)
+            )
+            conn.commit()
+
+    except DatabaseError as e:
+        conn.rollback()
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        cur.close()
+        conn.close()
+
+    return jsonify("reussi"), 200
+
 # GET ALL (REQUEST)
 @requirements_bp.route('/requirements', methods=['GET'])
 def get_all_requirements():
