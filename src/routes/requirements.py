@@ -56,6 +56,7 @@ def create_requirement():
 
     return jsonify(new_req), 201  # Code HTTP "created"
 
+#PATCH
 @requirements_bp.route("/requirements/<int:id_r>",methods=["PATCH"])
 def patch_requirement(id_r):
     """
@@ -66,8 +67,6 @@ def patch_requirement(id_r):
     cur = conn.cursor()
     try:
         for key, item in data.items():
-            print(key)
-            print(item)
             cur.execute(
             f"""
             UPDATE requirement

@@ -190,6 +190,36 @@ def update_campaign(id_c):
 
     return jsonify(updated_campaign), 200
 
+#PATCH
+@campaigns_bp.route("/campaigns/<int:id_c>",methods=["PATCH"])
+def patch_campaign(id_c):
+    """
+    PATCH
+    """
+    data = request.get_json()
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        for key, item in data.items():
+            cur.execute(
+            f"""
+            UPDATE Campaign
+                SET {key}  = %s
+                WHERE id_campaign = %s;
+            """,
+            (item, id_c)
+            )
+            conn.commit()
+
+    except DatabaseError as e:
+        conn.rollback()
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        cur.close()
+        conn.close()
+
+    return jsonify("reussi"), 200
 
 # DELETE
 @campaigns_bp.route("/campaigns/<int:id_c>", methods=["DELETE"])

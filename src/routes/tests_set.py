@@ -179,6 +179,36 @@ def update_test_set(id_ts):
 
     return jsonify(updated_test_set), 200
 
+#PATCH
+@tests_set_bp.route("/test-sets/<int:id_ts>",methods=["PATCH"])
+def patch_test_set(id_ts):
+    """
+    PATCH
+    """
+    data = request.get_json()
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        for key, item in data.items():
+            cur.execute(
+            f"""
+            UPDATE Test_set
+                SET {key}  = %s
+                WHERE id_test_set = %s;
+            """,
+            (item, id_ts)
+            )
+            conn.commit()
+
+    except DatabaseError as e:
+        conn.rollback()
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        cur.close()
+        conn.close()
+
+    return jsonify("reussi"), 200
 
 # DELETE
 @tests_set_bp.route("/test-sets/<int:id_ts>", methods=["DELETE"])

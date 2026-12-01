@@ -121,7 +121,6 @@ def requirement_test_by_ids(id_test, id_requirement):
 
     return jsonify(assoc), 200
 
-
 # DELETE (Dissocier un test d'une exigence)
 @requirement_tests_bp.route("/requirement-tests/<int:id_test>/<int:id_requirement>", methods=["DELETE"])
 def delete_requirement_test(id_test, id_requirement):

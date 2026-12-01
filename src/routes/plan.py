@@ -171,6 +171,38 @@ def update_plan(id_p):
     return jsonify(updated_plan), 200
 
 
+#PATCH
+@plans_bp.route("/plans/<int:id_p>",methods=["PATCH"])
+def patch_plan(id_p):
+    """
+    PATCH
+    """
+    data = request.get_json()
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        for key, item in data.items():
+            cur.execute(
+            f"""
+            UPDATE Plan
+                SET {key}  = %s
+                WHERE id_plan = %s;
+            """,
+            (item, id_p)
+            )
+            conn.commit()
+
+    except DatabaseError as e:
+        conn.rollback()
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        cur.close()
+        conn.close()
+
+    return jsonify("reussi"), 200
+
+
 # DELETE
 @plans_bp.route("/plans/<int:id_p>", methods=["DELETE"])
 def delete_plan(id_p):

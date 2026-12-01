@@ -193,6 +193,36 @@ def update_stage_passage(id_sp):
 
     return jsonify(updated_stage_passage), 200
 
+#PATCH
+@stage_passages_bp.route("/stage-passage/<int:id_sp>",methods=["PATCH"])
+def patch_passage_test(id_sp):
+    """
+    PATCH
+    """
+    data = request.get_json()
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        for key, item in data.items():
+            cur.execute(
+            f"""
+            UPDATE Stage_passage
+                SET {key}  = %s
+                WHERE id_stage_passage = %s;
+            """,
+            (item, id_sp)
+            )
+            conn.commit()
+
+    except DatabaseError as e:
+        conn.rollback()
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        cur.close()
+        conn.close()
+
+    return jsonify("reussi"), 200
 
 # DELETE
 @stage_passages_bp.route("/stage-passages/<int:id_sp>", methods=["DELETE"])
