@@ -1,6 +1,6 @@
 /* debut requete sql*/
--- question 1
 
+-- question 1
 SELECT *
 FROM requirement;
 
@@ -13,7 +13,6 @@ FROM requirement;
 
 
 --question3
-
 SELECT rt.id_requirement,r.requirement_name,count(id_test) as nb_test
 FROM Requirement as r 
 LEFT JOIN Requirement_test as rt ON r.id_requirement = rt.id_requirement
@@ -21,13 +20,34 @@ GROUP BY r.id_requirement
 ORDER BY r.id_requirement;
 
 --question4
-
 SELECT r.id_requirement,r.requirement_name,t.test_name,tp.test_passage_at,tp.test_state
 FROM Requirement AS r, Test as t, Test_passage as tp, Requirement_test as rt
 WHERE r.id_requirement = rt.id_requirement
 AND rt.id_test = t.id_test
 AND t.id_test = tp.id_test 
 ORDER BY r.id_requirement, tp.test_passage_at;
+
+--question 5
+SELECT  r.id_requirement, 
+        r.requirement_name, 
+        CASE
+            WHEN BOOL_OR(tp.test_state = 'KO') THEN 'KO'
+            WHEN BOOL_OR(tp.test_state = 'WAITING') THEN 'WAITING'
+            ELSE 'OK'
+        END AS requirement_state
+        
+FROM requirement r
+JOIN requirement_test rt ON r.id_requirement = rt.id_requirement
+JOIN test t ON t.id_test = rt.id_test
+JOIN test_passage tp ON tp.id_test = t.id_test
+WHERE (tp.id_test, test_passage_at) IN (
+    -- Recuperation du dernier etat du test
+    SELECT id_test, MAX(test_passage_at) as max_date
+    FROM test_passage
+    GROUP BY id_test
+    )
+GROUP BY r.id_requirement, r.requirement_name
+ORDER BY r.id_requirement;
 
 --question 6
 SELECT id_stage_passage, state_stage, commentary
@@ -43,13 +63,20 @@ WHERE id_test_passage IN (
 ) AND state_stage='KO';
 
 --question 7
-
-
 SELECT *
 FROM Test as t
 WHERE t.id_test in (SELECT id_test
       		    FROM Test_passage
 		    WHERE test_passage_at BETWEEN '2026-10-06' AND '2026-10-09');
+
+--question 8
+SELECT count(*) as nbexigence
+FROM (
+    SELECT id_requirement
+    FROM requirement_test
+    GROUP BY id_requirement
+    HAVING count(id_test) > 3
+);
 
 --question 9
 --réalisé our montrer que la sous requete aurai était possible seulement si on nous demandais les éléments d'une seule table dans le select 
@@ -95,7 +122,6 @@ WHERE c.id_campaign = ts.id_campaign
 
 
 --question 10
-
 SELECT id_test,
        test_state,
        test_passage_at
@@ -105,9 +131,7 @@ WHERE id_test_set IN (SELECT id_test_set
                       WHERE id_campaign = %s
                       AND test_set_type = 'NON_REGRESSION');
 
-
 --question 11
-
 SELECT t.id_test,
        t.test_name,
        tp.id_test_passage,
@@ -118,8 +142,19 @@ FROM Test AS t,
 WHERE t.id_test = tp.id_test
   AND t.id_test = %s
 
---question 14
+--question 12
+SELECT count(DISTINCT tp.id_tester) as count_tester
+FROM test_passage tp
+JOIN test_set ts ON ts.id_test_set = tp.id_test_set
+WHERE ts.id_campaign = %s
 
+--question 13
+SELECT tp.id_tester, t.tester_name, COUNT(id_test) AS count_test
+FROM test_passage tp
+JOIN tester t ON t.id_tester = tp.id_tester
+GROUP BY tp.id_tester, t.tester_name;
+
+--question 14
 SELECT c.id_campaign, c.campaign_name, c.start_at, c.end_at, 
        ts.id_test_set, ts.test_set_type, 
        t.id_test, t.test_name, tp.test_state
@@ -129,7 +164,6 @@ WHERE c.id_campaign = ts.id_campaign
   AND tp.id_test = t.id_test
 
 --question15 (deux versions car on demadande que des elemnts d'une table on peut donc faire sous requete et jointure
-
 SELECT *
 FROM Requirement
 WHERE id_requirement not in (SELECT id_requirement
@@ -147,17 +181,24 @@ WHERE NOT EXISTS (SELECT *
     		 WHERE rt.id_requirement = r.id_requirement
       		 AND rt.id_test = tp.id_test
 
-
+--question 16
+SELECT r.id_requirement, 
+       r.requirement_name, 
+       r.requirement_description, 
+       COUNT(tp.id_test_passage) AS nb_tests_ok
+FROM requirement r
+LEFT JOIN requirement_test rt ON rt.id_requirement = r.id_requirement
+LEFT JOIN test_passage tp ON tp.id_test = rt.id_test AND tp.test_state = 'OK'
+GROUP BY r.id_requirement, r.requirement_name, r.requirement_description
+ORDER BY nb_tests_ok DESC;
 
 --question17
-
 SELECT *
 FROM Test
 WHERE id_test not in (SELECT id_test
       	      	      FROM Test_passage);
 
 --question18 deux version pareil bien pour montrer au prof qu'on a bien compris 
-
 SELECT *
 FROM Tester
 WHERE id_tester not in (SELECT id_tester
@@ -170,3 +211,39 @@ LEFT JOIN Test_passage AS tp
        ON te.id_tester = tp.id_tester
       AND tp.test_state = 'KO'
 WHERE tp.id_test_passage IS NULL;
+
+--question 19
+SELECT t.id_tester, t.tester_name, count(id_test) as nb_test
+FROM test_passage tp
+JOIN tester t ON t.id_tester = tp.id_tester
+GROUP BY t.id_tester, t.tester_name
+HAVING count(id_test) > (
+    SELECT AVG(nb_tests) as average
+    FROM (
+    SELECT tp.id_tester, t.tester_name, count(id_test) as nb_tests
+    FROM test_passage tp
+    JOIN tester t ON t.id_tester = tp.id_tester
+    GROUP BY tp.id_tester, t.tester_name
+    ) 
+)
+
+--question 20
+SELECT t.id_test, t.test_name, t.test_description, t.condition_init, t.id_plan, tp.test_state
+FROM test_passage tp
+JOIN test t ON t.id_test = tp.id_test
+WHERE tp.id_test_set = %s
+
+--question 21
+SELECT r.*, MAX(tp.test_passage_at) as last_test_at
+FROM requirement r
+JOIN requirement_test rt ON r.id_requirement = rt.id_requirement
+JOIN test_passage tp ON tp.id_test = rt.id_test
+WHERE (tp.id_test, tp.test_passage_at) IN (
+    SELECT id_test, MAX(test_passage_at)
+    FROM test_passage
+    GROUP BY id_test
+) 
+GROUP BY r.id_requirement, r.requirement_name, r.requirement_description
+ORDER BY last_test_at ASC;
+
+--question 22
