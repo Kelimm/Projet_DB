@@ -17,7 +17,7 @@ def request_test(url, description):
         else :
             print(f"[GET] Erreur status : {r.status_code}")
             print(f"    Message : {r.text}")
-
+            
             return False
         
     except Exception as e:
@@ -25,7 +25,7 @@ def request_test(url, description):
         return False
 
 REQUETES_QUESTIONS = {
-    "q1": ("/requirments", "Q1: Toutes les exigences"),
+    "q1": ("/requirements", "Q1: Toutes les exigences"),
     "q2": ("/requirements/1/tests", "Q2: Tests pour l'exigence 1"),
     "q3": ("/requirements/tests-count", "Q3: Nb tests par exigence"),
     "q4": ("/requirements/passed-tests", "Q4: Résultats des tests passés"),
