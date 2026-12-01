@@ -1,34 +1,34 @@
 :
-STAGE : id_etape, nom_etape, description_etape, attendu
-LIEN_PASSAGEETAPE_ETAPE, 11 STAGE_PASSAGE, 0N STAGE
 :
 :
+:
+PLAN : id_plan, plan_name
+:
+
+CONTAINS4, 11 TEST_SET, 1N CAMPAIGN
+TEST_SET : id_test_set, type_test_set
+EXECUTE, 0N TESTER, 11 TEST_PASSAGE
+TESTER : id_tester, tester_name
+RELATES, 11 TEST, 1N PLAN
+REQUIREMENT : id_requirement, requirement_name, requirement_description
+
+CAMPAIGN : id_campaign, campaign_name, version, start_at, end_at
+CONTAINS3, 11 TEST_PASSAGE, 1N TEST_SET
+TEST_PASSAGE: id_test_passage, test_passage_date, test_state
+RUN2, 0N TEST, 11 TEST_PASSAGE
+TEST : id_test, test_name, test_description, condition_init
+CHECK, 1N TEST, 0N REQUIREMENT
+
+:
+:
+CONTAINS2, 0N TEST_PASSAGE, 11 STAGE_PASSAGE
+STAGE_PASSAGE : id_stage_passage, stage_state, commentary 
+CONTAINS1, 11 STAGE, 1N TEST 
 :
 
 :
-LIEN_TEST_ETAPE, 11 STAGE, 1N TEST 
-STAGE_PASSAGE : id_passage_etape, etat_etape, commentaire 
-LIEN_PASSAGETEST_PASSAGEETAPE, 0N TEST_PASSAGE, 11 STAGE_PASSAGE
 :
 :
-
-LIEN_PLANTEST_TEST, 11 TEST, 1N PLAN
-TEST : id_test, nom_test, description_test, condition initial 
-LIEN_TEST_PASSAGETEST, 0N TEST, 11 TEST_PASSAGE
-TEST_PASSAGE: id_passage_test, date_passage_test, etat_test
-LIEN_PASSAGETEST_JEUTEST, 11 TEST_PASSAGE, 1N TEST_SET
-TEST_SET : id_jeu_test, type_jeu_test
-
-PLAN : id_plan, nom_plan 
-LIENNMNONPORTEUR_TEST_EXIGENCE, 1N TEST, 0N REQUIREMENT
-TESTER : id_testeur, nom_testeur
-LIEN_TESTEUR_PASSAGETEST, 0N TESTER, 11 TEST_PASSAGE
-CAMPAIGN : id_campagne, nom_campagne, version_logiciel, dateDebut,dateFin
-LIEN_JEU_CAMPAGNE, 11 TEST_SET, 1N CAMPAIGN
-
-:
-REQUIREMENT : id_exigence, nom_exigence, description_exigence
-:
-:
-:
+RUN1, 11 STAGE_PASSAGE, 0N STAGE
+STAGE : id_stage, stage_name, stage_description, expectation
 :
