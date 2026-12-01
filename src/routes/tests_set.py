@@ -229,7 +229,12 @@ def get_tests_by_test_set(id_ts):
     try:
         cur.execute(
             """
-            SELECT t.id_test, t.test_name, t.test_description, t.condition_init, t.id_plan, tp.test_state
+            SELECT t.id_test, t.test_name, t.test_description, t.condition_init, t.id_plan,
+            CASE
+                WHEN (tp.test_state = 'KO') THEN 'Test echoué'
+                WHEN (tp.test_state = 'OK') THEN 'Test passé'
+                WHEN (tp.test_state = 'WAITING') THEN 'Test en cours'
+            END
             FROM test_passage tp
             JOIN test t ON t.id_test = tp.id_test
             WHERE tp.id_test_set = %s

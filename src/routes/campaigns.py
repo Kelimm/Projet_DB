@@ -423,7 +423,7 @@ def campaigns_information():
         cur.execute("""
 
 SELECT c.id_campaign, c.campaign_name, c.start_at, c.end_at, 
-       ts.id_test_set, ts.test_set_type, 
+       ts.id_test_set, ts.type_test_set, 
        t.id_test, t.test_name, tp.test_state
 FROM Campaign AS c, Test_set AS ts, Test_passage AS tp, Test AS t
 WHERE c.id_campaign = ts.id_campaign

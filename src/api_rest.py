@@ -4,6 +4,7 @@ from routes import *
 app = Flask(__name__)
 # Permet d'afficher les données dans l'ordre que l'on souhaite
 app.json.sort_keys = False
+app.json.client_encoding = "UTF-8"
 
 # Enregistrement de tous les Blueprints (CRUD et requêtes spécifiques)
 app.register_blueprint(requirements_bp)
