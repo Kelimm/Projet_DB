@@ -125,6 +125,37 @@ def requirement_by_id(id_r):
 
     return jsonify(requirement), 200
 
+@requirements_bp.route("/requirements/<int:id_r>",methods=["PATCH"])
+def patch_requirement(id_r):
+    """
+    PATCH
+    """
+    data = request.get_json()
+    conn = get_db_connection()
+    cur = conn.cursor()
+
+    try:
+        for key, item in data.items():
+            cur.execute(
+            """
+            UPDATE requirement
+            SET %s = %s
+            WHERE id_requirement = %s;
+            """,
+            (key, item, id_r)
+            )
+            conn.commit()
+
+    except DatabaseError as e:
+        conn.rollback()
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        cur.close()
+        conn.close()
+
+    return jsonify("reussi"), 200
+
 # UPDATE (PUT)
 @requirements_bp.route('/requirements/<int:id_r>', methods=['PUT'])
 def update_requirement(id_r):
