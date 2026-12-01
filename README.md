@@ -1195,3 +1195,18 @@ Côté applicatif, le développement d'une API REST en **Python avec Flask et `p
 Enfin, plusieurs pistes d'amélioration pourraient prolonger ce travail :
 * **Sécurité et gestion des droits :** mise en place d'une authentification (JWT ou sessions) pour différencier les rôles (administrateur, chef de projet, testeur) et sécuriser les accès aux routes de l'API.
 * **Interface utilisateur et visualisation :** enrichissement du front-end avec des tableaux de bord graphiques (taux de réussite par campagne, évolution temporelle des anomalies) et export automatique des bilans de campagne au format PDF ou CSV.
+
+
+Répartition des taches pour l'oral : 
+
+TONIN : 
+-partie Analyse du besoin et MEA
+-trigger 2 
+- requete : 1,2,3,4,7, 9, 10, 14, 15 17 22
+- python insertion données 
+
+KELIM : 
+- partie python
+- creation table choix conception
+- trigger 1 et 3
+- requete : 5 6 8 11 12 13 16 18 19 20 21 
