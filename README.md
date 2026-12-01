@@ -2,7 +2,6 @@
 |||
 |-|-|
 | *RADI* |*Kelim*|
-| L3 | *Groupe 1* |
 | *PACHER* |*Tonin*|
 | L3 | *Groupe 1* |
 ## 1\.Analyse du besoin 
@@ -230,12 +229,12 @@ Le choix dépend des cardinalités maximales.
 **Nous obtenons donc les tables suivantes :**
 
 - **CAMPAGNE** (<u>id_campagne</u>, nom_campagne, version_logiciel, date_debut, date_fin)
-- **JEU_TEST** (<u>id_jeu_test</u>, type_jeu_test, _#id_campagne!_)
-- **PASSAGE_TEST** (<u>id_passage_test</u>, date_passage_test, etat_test, _#id_jeu_test!_, _#id_testeur?_, _#id_test!_)
+- **JEU_TEST** (<u>id_jeu_test</u>, type_jeu_test, _#id_campagne_)
+- **PASSAGE_TEST** (<u>id_passage_test</u>, date_passage_test, etat_test, _#id_jeu_test_, _#id_testeur_, _#id_test_)
 - **TESTEUR** (<u>id_testeur</u>, nom_testeur)
-- **PASSAGE_ETAPE** (<u>id_passage_etape</u>, etat_etape, commentaire, _#id_passage_test!_, _#id_etape!_)
-- **ETAPE** (<u>id_etape</u>, nom_etape, description_etape, attendu, _#id_test!_)
-- **TEST** (<u>id_test</u>, nom_test, description_test, condition_init, _#id_plan!_)
+- **PASSAGE_ETAPE** (<u>id_passage_etape</u>, etat_etape, commentaire, _#id_passage_test_, _#id_etape_)
+- **ETAPE** (<u>id_etape</u>, nom_etape, description_etape, attendu, _#id_test_)
+- **TEST** (<u>id_test</u>, nom_test, description_test, condition_init, _#id_plan_)
 - **PLAN** (<u>id_plan</u>, nom_plan)
 - **EXIGENCE-TEST** (<u>_#id_exigence_</u>, <u>_#id_test_</u>)
 - **EXIGENCE** (<u>id_exigence</u>, nom_exigence, description_exigence)
@@ -615,7 +614,6 @@ ORDER BY r.id_requirement, tp.test_passage_at;
 ### Requête 5
 ![image](https://hackmd.io/_uploads/ry5aQUXJQg.png)
 
-**Énoncé :** *(besoin à satisfaire)*
 
 ```SQL
 SELECT  r.id_requirement, 
@@ -869,7 +867,7 @@ Filtrage sur l'identifiant du test ciblé (`AND t.id_test = %s`) passé en param
 ![image](https://hackmd.io/_uploads/BkH7-BVkXg.png)
 
 ### Requête 12 : 
-
+$$\pi_{count\_tester}\Big(_{\emptyset}\gamma_{\text{COUNT\_DISTINCT}(id\_tester) \rightarrow count\_tester}\big(Test\_passage \bowtie_{Test\_passage.id\_test\_set = Test\_set.id\_test\_set} \sigma_{id\_campaign = x}(Test\_set)\big)\Big)$$
 ```sql 
 SELECT count(DISTINCT tp.id_tester) as count_tester
 FROM test_passage tp
@@ -879,7 +877,7 @@ WHERE ts.id_campaign = %s
 **ANALYSE**:
 La jointure entre `test_passage` et `test_set` permet de filtrer sur la campagne ciblé, il suffit donc de faire un COUNT sur les différent id_tester
 
-$$\pi_{count\_tester}\Big(_{\emptyset}\gamma_{\text{COUNT\_DISTINCT}(id\_tester) \rightarrow count\_tester}\big(Test\_passage \bowtie_{Test\_passage.id\_test\_set = Test\_set.id\_test\_set} \sigma_{id\_campaign = x}(Test\_set)\big)\Big)$$
+
 
 ---
 ### Requête 13
@@ -899,24 +897,25 @@ On regroupe ensuite les lignes par testeur (`GROUP BY tp.id_tester, t.tester_nam
 
 ---
 ### Requête 14 
-![image](https://hackmd.io/_uploads/HyjFIHVy7g.png)
+![image](https://hackmd.io/_uploads/B1t9tEikmg.png)
 
-**Énoncé** : L'objectif est en parcourant plusieurs table de trouver toutes les information relié à chaque campagne 
+
+**Énoncé** : L'objectif est, en parcourant plusieurs tables, de retrouver toutes les informations liées à chaque campagne : son nom, ses dates de début et de fin, la liste de ses jeux de tests (avec leur type : fonctionnel ou non-régression), les tests qui les composent et leur résultat.
 
 ```sql
-SELECT campaign_name, start_at, end_at, ts.test_set_type, t.id_test, test_state, test_name
-FROM Campaign as c, Test_set as ts, Test_passage as tp, Test as t 
+SELECT c.id_campaign, c.campaign_name, c.start_at, c.end_at, 
+       ts.id_test_set, ts.test_set_type, 
+       t.id_test, t.test_name, tp.test_state
+FROM Campaign AS c, Test_set AS ts, Test_passage AS tp, Test AS t
 WHERE c.id_campaign = ts.id_campaign
-AND ts.id_test_set = tp.id_test_set
-AND tp.id_test = t.id_test 
-AND tp.test_state != 'WAITING'
-AND tp.test_passage_at IS NOT NULL
-ORDER BY c.id_campaign;
+  AND ts.id_test_set = tp.id_test_set
+  AND tp.id_test = t.id_test
 ```
 
 **Analyse** : 
+
 **Étape 1 :**
-Parcours de la hiérarchie entre les campagnes, les jeux de tests, les passages de tests et les définitions des tests via des jointures internes implicites dans la clause `WHERE` (`Campaign` $\rightarrow$ `Test_set` $\rightarrow$ `Test_passage` $\rightarrow$ `Test`). Contrairement à une requête d'agrégation (`COUNT`, `SUM`), l'énoncé demande ici le détail de chaque test exécuté par campagne : aucun `GROUP BY` n'est donc utilisé afin de conserver la granularité ligne par ligne de chaque passage de test tout en conservant la syntaxe de jointure homogène avec le reste du projet :
+Parcours de la hiérarchie entre les campagnes, les jeux de tests, les passages de tests et les définitions des tests via des jointures internes implicites dans la clause `WHERE` (`Campaign` $\rightarrow$ `Test_set` $\rightarrow$ `Test_passage` $\rightarrow$ `Test`). Contrairement à une requête d'agrégation (`COUNT`, `SUM`), l'énoncé demande ici le détail complet de chaque jeu de tests et des tests associés pour chaque campagne : aucun `GROUP BY` n'est donc utilisé afin de conserver la granularité ligne par ligne, tout en conservant la syntaxe de jointure homogène avec le reste du projet :
 ```sql
 WHERE c.id_campaign = ts.id_campaign
   AND ts.id_test_set = tp.id_test_set
@@ -924,12 +923,7 @@ WHERE c.id_campaign = ts.id_campaign
 ```
 
 **Étape 2 :**
-Filtrage des passages afin de ne retenir que les tests **effectivement réalisés** (`tp.test_state != 'WAITING'` et `tp.test_passage_at IS NOT NULL`). Cette double condition garantit que les tests simplement planifiés dans une campagne mais pas encore déroulés soient écartés du bilan :
-```sql
-  AND tp.test_state != 'WAITING'
-  AND tp.test_passage_at IS NOT NULL
-``` 
-et pour terminer order by afin de regrouper les campagnes entre elle
+Projection des attributs nécessaires dans la clause `SELECT` pour restituer l'ensemble des informations demandées : les caractéristiques de la campagne (`c.id_campaign`, `c.campaign_name`, `c.start_at`, `c.end_at`), l'identification et la nature du jeu de tests (`ts.id_test_set`, `ts.test_set_type`), ainsi que chaque test associé et son état d'exécution (`t.id_test`, `t.test_name`, `tp.test_state`). Contrairement à une restriction sur les seuls tests terminés, aucun filtre sur `tp.test_state` n'est appliqué afin de lister l'intégralité des tests composant chaque jeu (y compris ceux encore en attente).
 
 ---
 
@@ -1095,7 +1089,7 @@ Filtrage du résultat à l'aide de la clause `HAVING`. Celle-ci compare le total
 
 ---
 ### Requête 20
-![image](https://hackmd.io/_uploads/BJYCVSP1Ql.png) ICI AMBIGUE A REDEMANDE SIL VEUT QUON AFFICHE "Test échoué..."
+![image](https://hackmd.io/_uploads/BJYCVSP1Ql.png) 
 
 $$\pi_{id\_test,\ test\_name,\ test\_description,\ condition\_init,\ id\_plan,\ test\_state}\Big(\sigma_{id\_test\_set = x}(Test\_passage) \bowtie_{Test\_passage.id\_test = Test.id\_test} Test\Big)$$
 
@@ -1183,5 +1177,21 @@ Pour construire cette requête complexe, nous avons procédé par étapes succes
 4. **Classement (`RANK() OVER`) :** Ne connaissant pas de méthode native en SQL pour établir un rang après un `GROUP BY`, des recherches sur Internet nous ont permis de découvrir et d'appliquer la syntaxe `RANK() OVER (ORDER BY ... ASC)`, complétée par un `ORDER BY` final pour afficher les résultats dans l'ordre du classement.
 
 
-# Conclusion
+### Optimisation physique et structures d'indexation(perspectives futurs)
 
+Comme vu en cours, lorsque le volume de données augmente (notamment sur la table `Test_passage` qui accumule l'historique de toutes les exécutions), le parcours séquentiel des blocs(pages) disque devient coûteux en entrées/sorties. Pour optimiser ces temps d'accès, plusieurs structures d'indexation vues en cours pourraient être mises en place selon la nature des requêtes :
+
+* **Index en arbre B+ (*B+ Tree*) :** C'est la structure idéale (et utilisée par défaut par PostgreSQL) pour indexer les clés étrangères de jointure (`id_campaign`, `id_test_set`, `id_test`) ainsi que les attributs impliqués dans des recherches par intervalle. Grâce au chaînage séquentiel de ses feuilles et à sa faible hauteur équilibrée, l'arbre B+ permet à la fois un accès logarithmique rapide et un parcours ordonné sans tri supplémentaire.
+* **Hachage statique et dynamique :** Pour les requêtes reposant exclusivement sur des recherches par égalité stricte, car le hachage empêche les recherches par plage de valeur(comme le filtrage sur un identifiant précis `id_test = x` ou sur l'état `test_state = 'FAILED'`), une indexation par hachage offre un accès quasi immédiat en temps constant de 1. Toutefois, contrairement au **hachage statique** dont le nombre fixe de paniers entraîne rapidement des chaînes de débordement coûteuses (création de page de débordement) lors de l'insertion massive de nouveaux passages de tests, le **hachage dynamique** vu en cours permet d'adapter dynamiquement la taille de l'index à la croissance de la base tout en évitant la dégradation des performances en fonction du nombre de bit pris en compte pour le tri.
+
+## Conclusion
+
+Ce projet nous a permis de concevoir et de développer une solution complète de gestion et de suivi de campagnes de tests logiciels, allant de la modélisation conceptuelle des données jusqu'à leur exploitation au sein d'une application web.
+
+Sur le plan des bases de données, la phase de conception (MCD) a abouti à un schéma relationnel normalisé sous **PostgreSQL**, garantissant l'intégrité et la cohérence des informations manipulées (campagnes, jeux de tests, cas de tests, testeurs et historiques d'exécution). L'ajout de contraintes d'intégrité et de déclencheurs (*triggers*) permet d'automatiser certaines règles métiers directement au niveau du SGBD, tandis que la traduction des requêtes en algèbre relationnelle a permis d'en vérifier la logique et d'optimiser les accès aux données.
+
+Côté applicatif, le développement d'une API REST en **Python avec Flask et `psycopg2`** a permis d'assurer l'interface entre le serveur de base de données et les utilisateurs. Ce travail a mis en évidence l'importance de structurer proprement les requêtes SQL (gestion des jointures multiples, agrégations, filtrages et tris hiérarchiques) afin de restituer des données exploitables sans surcharger le traitement applicatif.
+
+Enfin, plusieurs pistes d'amélioration pourraient prolonger ce travail :
+* **Sécurité et gestion des droits :** mise en place d'une authentification (JWT ou sessions) pour différencier les rôles (administrateur, chef de projet, testeur) et sécuriser les accès aux routes de l'API.
+* **Interface utilisateur et visualisation :** enrichissement du front-end avec des tableaux de bord graphiques (taux de réussite par campagne, évolution temporelle des anomalies) et export automatique des bilans de campagne au format PDF ou CSV.
