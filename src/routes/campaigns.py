@@ -15,7 +15,7 @@ def create_campaign():
     """
     data = request.get_json()
 
-    if not data or "campaign_name" not in data or "software_version" not in data or "start_at" not in data: 
+    if not data or "campaign_name" not in data or "software_version" not in data or "start_at" not in data:
         return jsonify({"error": "Missing data (campaign_name, software_version and start_at are required)"}), 400
 
     campaign_name = data.get("campaign_name")
@@ -314,7 +314,7 @@ def campaigns_non_regression_tests(id_c):
         WHERE id_test_set IN (SELECT id_test_set
                       FROM test_set
                       WHERE id_campaign = %s
-                      AND type_test_set = 'NON_REGRESSION');
+                      AND type_test_set = 'Non_regression');
 
             """, (id_c,))
         
@@ -336,7 +336,7 @@ def campaigns_non_regression_tests(id_c):
         cur.close()
         conn.close()
 
-    return jsonify(test_non_r), 200
+    return jsonify(list_nr), 200
 
 
 @campaigns_bp.route("/campaigns/<int:id_c>/count-tester", methods=['GET'])
@@ -459,19 +459,22 @@ FROM Campaign AS c, Test_set AS ts, Test_passage AS tp, Test AS t
 WHERE c.id_campaign = ts.id_campaign
   AND ts.id_test_set = tp.id_test_set
   AND tp.id_test = t.id_test
+  AND tp.test_state <> 'WAITING'
         """)
         res = cur.fetchall()
         info_list = []
         for r in res:
             info_list.append(
                 {
-                    "campaign_name": r[0],
-                    "start_at": str(r[1]),
-                    "end_at": str(r[2]) if r[2] else None,
-                    "type_test_set": r[3],
-                    "id_test": r[4],
-                    "test_state": r[5],
-                    "test_name": r[6],
+                    "id_campaign": r[0],
+                    "campaign_name": str(r[1]),
+                    "start_at": str(r[2]),
+                    "end_at": str(r[3]) if r[3] else None,
+                    "id_test_set": r[4],
+                    "type_test_set": r[5],
+                    "id_test": r[6],
+                    "test_name": r[7],
+                    "test_state": r[8]
                 }
             )
         

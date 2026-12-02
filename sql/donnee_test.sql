@@ -1,11 +1,11 @@
 -- ============================================================================
--- Jeu de données fictives pour l'entraînement aux requêtes SQL
+-- JEU DE DONNÉES FINAL (Validation Triggers & 22 Requêtes)
 -- Projet : Gestion des tests fonctionnels
 -- ============================================================================
 
 BEGIN;
 
--- Nettoyage optionnel des tables existantes et réinitialisation des séquences
+-- 1. Nettoyage complet des tables et réinitialisation des compteurs SERIAL à 1
 TRUNCATE TABLE 
     Stage_passage, 
     Test_passage, 
@@ -19,118 +19,87 @@ TRUNCATE TABLE
     Requirement 
 RESTART IDENTITY CASCADE;
 
--- 1. Exigences logicielles (Requirement) - VARCHAR(20)
-INSERT INTO Requirement (requirement_name, requirement_description) VALUES
-('REQ-AUTH-01', 'Authentification utilisateur par identifiant et mot de passe sécurisé'),
-('REQ-AUTH-02', 'Verrouillage du compte après 3 tentatives de connexion échouées'),
-('REQ-CART-01', 'Ajout et suppression d articles dans le panier d achat'),
-('REQ-CART-02', 'Calcul automatique des remises et de la TVA dans le panier'),
-('REQ-PAY-01',  'Paiement par carte bancaire via passerelle sécurisée 3DS'),
-('REQ-EXPORT-01', 'Export de l historique des commandes au format PDF');
-
--- 2. Plans de test (Plan) - VARCHAR(20) (correction : <= 20 caractères)
+-- 2. Plans de test (Plan)
 INSERT INTO Plan (plan_name) VALUES
-('Plan_Auth'),
-('Plan_Achat'),
-('Plan_Facturation');
+('Plan_Auth'),   -- id_plan = 1
+('Plan_Panier'); -- id_plan = 2
 
--- 3. Tests fonctionnels (Test) - VARCHAR(20)
+-- 3. Exigences logicielles (Requirement)
+INSERT INTO Requirement (requirement_name, requirement_description) VALUES
+('REQ-1', 'Connexion utilisateur'),    -- id_requirement = 1
+('REQ-2', 'Ajout article au panier'),  -- id_requirement = 2
+('REQ-3', 'Export PDF (sans test)');   -- id_requirement = 3 (sans test pour valider les LEFT JOIN)
+
+-- 4. Tests fonctionnels (Test)
 INSERT INTO Test (test_name, test_description, condition_init, id_plan) VALUES
-('TST_LOGIN_OK',    'Connexion réussie avec un compte actif valide', 100, 1),
-('TST_LOGIN_LOCK',  'Blocage du compte après 3 mauvais mots de passe', 100, 1),
-('TST_CART_ADD',    'Ajout de plusieurs produits et mise à jour des quantités', 200, 2),
-('TST_CART_PROMO',  'Application d un code promotionnel de 10 pourcents', 201, 2),
-('TST_PAY_CB',      'Validation d un paiement CB accepté', 300, 2),
-('TST_PDF_EXPORT',  'Génération de la facture PDF après commande', 400, 3);
+('Test_1', 'Login valide', 'Compte actif', 1),                           -- id_test = 1
+('Test_2', 'Login invalide', 'Compte actif', 1),                         -- id_test = 2
+('Test_3', 'Ajout produit', 'Utilisateur logge', 2),                     -- id_test = 3
+('Test_4_Jamais_Joue', 'Test en attente de planification', 'Aucune', 1); -- id_test = 4 (pour valider la Q17)
 
--- 4. Association Exigences <-> Tests (Requirement_test)
+-- 5. Association Exigences <-> Tests (Requirement_test)
 INSERT INTO Requirement_test (id_test, id_requirement) VALUES
-(1, 1),
-(2, 1),
-(2, 2),
-(3, 3),
-(4, 3),
-(4, 4),
-(5, 5),
-(6, 6);
+(1, 1), -- Test_1 couvre REQ-1
+(2, 1), -- Test_2 couvre REQ-1
+(3, 2); -- Test_3 couvre REQ-2
 
--- 5. Étapes des tests (Stage) - VARCHAR(20)
+-- 6. Étapes des tests (Stage)
 INSERT INTO Stage (stage_name, stage_description, expectation, id_test) VALUES
-('STG_1_1', 'Saisir un email et un mot de passe valides', 1, 1),
-('STG_1_2', 'Cliquer sur le bouton Se connecter et vérifier la redirection', 200, 1),
-('STG_2_1', 'Saisir 3 fois un mot de passe erroné', 401, 2),
-('STG_2_2', 'Tenter une 4ème connexion avec le bon mot de passe', 403, 2),
-('STG_3_1', 'Ajouter 2 articles distincts au panier', 2, 3),
-('STG_3_2', 'Modifier la quantité du premier article à 3', 4, 3),
-('STG_4_1', 'Entrer le code PROMO10 dans le champ dédié', 10, 4),
-('STG_4_2', 'Vérifier le recalcul du montant TTC', 90, 4),
-('STG_5_1', 'Renseigner les numéros de carte de test valide', 1, 5),
-('STG_5_2', 'Valider le défi 3D-Secure', 200, 5),
-('STG_6_1', 'Cliquer sur Télécharger la facture sur une commande payée', 200, 6);
+('Etape_1_1', 'Saisir login', 'Champ rempli', 1),         -- id_stage = 1 (Test 1)
+('Etape_1_2', 'Valider', 'Connexion OK', 1),              -- id_stage = 2 (Test 1)
+('Etape_2_1', 'Saisir mauvais mdp', 'Champ rempli', 2),   -- id_stage = 3 (Test 2)
+('Etape_2_2', 'Valider', 'Message erreur', 2),            -- id_stage = 4 (Test 2)
+('Etape_3_1', 'Cliquer Ajouter', 'Panier = 1', 3);        -- id_stage = 5 (Test 3)
 
--- 6. Campagnes de test (Campaign) - VARCHAR(20)
+-- 7. Campagnes de test (Campaign)
 INSERT INTO Campaign (campaign_name, software_version, start_at, end_at) VALUES
-('Campagne_v1.0', 100, '2026-09-01', '2026-09-10'),
-('Campagne_v1.1', 110, '2026-10-05', '2026-10-15'),
-('Campagne_v2.0', 200, '2026-11-10', NULL);
+('Campagne_1', '1.0', '2026-10-01', '2026-10-15'), -- id_campaign = 1
+('Campagne_2', '2.0', '2026-11-01', NULL);         -- id_campaign = 2
 
--- 7. Jeux de tests (Test_set)
+-- 8. Jeux de tests (Test_set)
 INSERT INTO Test_set (type_test_set, id_campaign) VALUES
-('Functional',     1),
-('Non_regression', 1),
-('Functional',     2),
-('Non_regression', 2),
-('Functional',     3),
-('Non_regression', 3);
+('Functional', 1),     -- id_test_set = 1 (Campagne 1)
+('Non_regression', 2); -- id_test_set = 2 (Campagne 2)
 
--- 8. Testeurs (Tester) - VARCHAR(20)
+-- 9. Testeurs (Tester)
 INSERT INTO Tester (tester_name) VALUES
-('Alice Martin'),
-('Bob Dupont'),
-('Charlie Bernard'),
-('Diane Leroy');
+('Alice'), -- id_tester = 1
+('Bob');   -- id_tester = 2
 
-ALTER TABLE Test_passage DISABLE TRIGGER init_stage_passage;
+-- ============================================================================
+-- 10. Passages de tests (Test_passage)
+-- Le Trigger 1 génère automatiquement toutes les lignes dans Stage_passage en 'WAITING'
+-- ============================================================================
+INSERT INTO Test_passage (id_test_set, id_tester, id_test) VALUES
+(1, 1, 1), -- id_test_passage = 1 : Test_1 (Functional, Alice)    -> finira OK
+(1, 2, 2), -- id_test_passage = 2 : Test_2 (Functional, Bob)      -> finira KO
+(2, 1, 3), -- id_test_passage = 3 : Test_3 (Non_regression, Alice)-> restera WAITING
+(2, 1, 1); -- id_test_passage = 4 : Test_1 (Non_regression, Alice)-> finira OK (historique)
 
--- 9. Passages de tests (Test_passage)
-INSERT INTO Test_passage (test_passage_at, test_state, id_test_set, id_tester, id_test) VALUES
-('2026-09-02', 'OK',      1, 1, 1),
-('2026-09-03', 'KO',      1, 1, 2),
-('2026-09-04', 'OK',      1, 2, 3),
-('2026-09-05', 'KO',      1, 2, 4),
-('2026-09-06', 'OK',      2, 3, 5),
-('2026-10-06', 'OK',      4, 1, 1),
-('2026-10-07', 'OK',      3, 1, 2),
-('2026-10-08', 'OK',      3, 2, 4),
-('2026-10-09', 'KO',      3, 4, 6),
-('2026-11-12', 'OK',      6, 3, 1),
-('2026-11-13', 'KO',      6, 2, 3),
-('2026-11-15', 'WAITING', 5, 4, 6);
+-- ============================================================================
+-- 11. Mise à jour des étapes (Stage_passage)
+-- Le Trigger 2 recalcule automatiquement l'état (OK, KO) et la date dans Test_passage
+-- ============================================================================
 
--- 10. Passages des étapes (Stage_passage) - VARCHAR(50)
-INSERT INTO Stage_passage (state_stage, commentary, id_stage, id_test_passage) VALUES
-('OK', 'Connexion fluide en moins de 1s', 1, 1),
-('OK', 'Redirection tableau de bord conforme', 2, 1),
-('OK', '3 erreurs bien détectées', 3, 2),
-('KO', 'Le compte reste accessible au 4eme essai', 4, 2),
-('OK', 'Articles bien ajoutés', 5, 3),
-('OK', 'Total panier mis à jour', 6, 3),
-('OK', 'Code promo reconnu', 7, 4),
-('KO', 'Remise appliquée sur le TTC au lieu du HT', 8, 4),
-('OK', 'Carte acceptée', 9, 5),
-('OK', 'Validation 3DS réussie', 10, 5),
-('OK', 'RAS', 1, 6),
-('OK', 'RAS', 2, 6),
-('OK', '3 tentatives bloquées', 3, 7),
-('OK', 'Compte verrouillé pendant 15 min', 4, 7),
-('OK', 'Code promo valide', 7, 8),
-('OK', 'Calcul TVA et remise corrigés', 8, 8),
-('KO', 'Timeout serveur lors de la génération PDF', 11, 9),
-('OK', 'Authentification OK sur v2', 1, 10),
-('OK', 'Session ouverte', 2, 10),
-('OK', 'Ajout initial OK', 5, 11),
-('KO', 'Quantité bloquée à 1 après rafraîchissement', 6, 11),
-('WAITING', 'En attente de déploiement correctif', 11, 12);
-ALTER TABLE Test_passage ENABLE TRIGGER init_stage_passage;
+-- Passage 1 (Test_1) : toutes les étapes à OK -> Test_passage 1 devient 'OK'
+UPDATE Stage_passage
+SET state_stage = 'OK', commentary = 'RAS'
+WHERE id_test_passage = 1;
+
+-- Passage 2 (Test_2) : étape 4 en échec -> Test_passage 2 devient 'KO'
+UPDATE Stage_passage
+SET state_stage = 'OK', commentary = 'Saisie OK'
+WHERE id_test_passage = 2 AND id_stage = 3;
+
+UPDATE Stage_passage
+SET state_stage = 'KO', commentary = 'Message erreur absent'
+WHERE id_test_passage = 2 AND id_stage = 4;
+
+-- Passage 3 (Test_3) : aucune mise à jour -> Test_passage 3 reste 'WAITING'
+
+-- Passage 4 (Test_1 en non-régression) : toutes les étapes à OK -> Test_passage 4 devient 'OK'
+UPDATE Stage_passage
+SET state_stage = 'OK', commentary = 'OK en non-regression'
+WHERE id_test_passage = 4;
+
 COMMIT;
-

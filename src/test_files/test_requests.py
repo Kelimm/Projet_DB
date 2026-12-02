@@ -35,7 +35,7 @@ REQUETES_QUESTIONS = {
     "q8": ("/requirements/nb-test-more-than-3", "Q8: Exigences > 3 tests"),
     "q9": ("/campaigns/1/test-books", "Q9: Cahier de test (Campagne 1)"),
     "q10": ("/campaigns/nr/2", "Q10: Tests non-régression (Campagne 1)"),
-    "q11": ("/tests/1", "Q11: Historique du test 1"),
+    "q11": ("/tests/history/1", "Q11: Historique du test 1"),
     "q12": ("/campaigns/1/count-tester", "Q12: Nombre de testeurs (Campagne 1)"),
     "q13": ("/testers/tests-count", "Q13: Nb tests par testeur"),
     "q14": ("/campaigns/info", "Q14: Infos détaillées campagnes"),

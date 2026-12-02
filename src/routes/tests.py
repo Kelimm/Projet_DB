@@ -302,7 +302,7 @@ def test_in_date(date1, date2):
         cur.close()
         conn.close()
 
-@tests_bp.route("/tests/<int:id_t>", methods=['GET'])
+@tests_bp.route("/tests/history/<int:id_t>", methods=['GET'])
 def all_state_test(id_t):
     """
     REQUETE QUESTION 11 
@@ -374,7 +374,7 @@ def never_play():
                     "id_test": r[0],
                     "test_name": r[1],
                     "test_description": r[2],
-                    "conidition_init": r[3],
+                    "condition_init": r[3],
                     "id_plan": r[4],
                 }
             )

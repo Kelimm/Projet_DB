@@ -295,8 +295,14 @@ def tester_never_fail():
             WHERE tp.id_test_passage IS NULL;
         """)
 
-        no_fail = cur.fetchall()
+        res = cur.fetchall()
+        no_fail = [] 
 
+        for r in res:
+            no_fail.append({
+                "id_tester": r[0],
+                "tester_name": r[1]
+                })
     except DatabaseError as e:
         return jsonify({"error": str(e)}), 500
 
@@ -304,7 +310,7 @@ def tester_never_fail():
         cur.close()
         conn.close()
 
-    return jsonify({"tester_never_failed": no_fail}), 200
+    return jsonify(no_fail), 200
 
 @testers_bp.route("/testers/above-average-tests", methods=['GET'])
 def get_testers_above_average_tests():
