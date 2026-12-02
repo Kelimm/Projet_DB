@@ -273,8 +273,9 @@ def test_in_date(date1, date2):
 
     try:
         cur.execute("""
-            SELECT id_test, test_name
+            SELECT t.id_test, t.test_name, tp.id_tester, tp.test_state
             FROM Test as t
+            JOIN test_passage tp ON tp.id_test = t.id_test
             WHERE t.id_test IN (
                 SELECT id_test
                 FROM Test_passage
@@ -287,7 +288,9 @@ def test_in_date(date1, date2):
         for r in res:
             test.append({
                 "id_test": r[0],
-                "test_name": r[1]
+                "test_name": r[1],
+                "id_tester": r[2],
+                "test_state": r[3]
             })
 
         return jsonify(test), 200
