@@ -251,7 +251,7 @@ def testers_tests_count():
 
     try:
         cur.execute("""
-        SELECT tp.id_tester, t.tester_name, count(id_test) as count_test
+        SELECT tp.id_tester, t.tester_name, count(id_test) as number_of_tests_performed
         FROM test_passage tp
         JOIN tester t ON t.id_tester = tp.id_tester
 
@@ -264,7 +264,7 @@ def testers_tests_count():
             tester_list.append({
                 "id_tester": r[0],
                 "tester_name": r[1],
-                "count_test": r[2]
+                "number_of_tests_performed": r[2]
             })
         
     except DatabaseError as e:
