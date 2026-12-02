@@ -446,12 +446,14 @@ def requirements_sorted_by_ok_tests():
 
     try:
         cur.execute("""
-        SELECT r.id_requirement, r.requirement_name, r.requirement_description, COUNT(tp.id_test_passage) AS nb_tests_ok
+        SELECT r.id_requirement, r.requirement_name, r.requirement_description, COUNT(tp.id_test_passage) AS number_of_tests_OK
+
+
         FROM requirement r
         LEFT JOIN requirement_test rt ON rt.id_requirement = r.id_requirement
         LEFT JOIN test_passage tp ON tp.id_test = rt.id_test AND tp.test_state = 'OK'
         GROUP BY r.id_requirement, r.requirement_name, r.requirement_description
-        ORDER BY nb_tests_ok DESC;
+        ORDER BY number_of_tests_OK DESC;
         """)
         res = cur.fetchall()
 
@@ -462,7 +464,7 @@ def requirements_sorted_by_ok_tests():
                 "id_requirement": r[0],
                 "requirement_name": r[1],
                 "requirement_description": r[2],
-                "nb_tests_ok": r[3]
+                "nnumber_of_tests_OK": r[3]
             })
     
     except DatabaseError as e:
