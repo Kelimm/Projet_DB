@@ -40,12 +40,15 @@ FROM requirement r
 JOIN requirement_test rt ON r.id_requirement = rt.id_requirement
 JOIN test t ON t.id_test = rt.id_test
 JOIN test_passage tp ON tp.id_test = t.id_test
-WHERE (tp.id_test, test_passage_at) IN (
-    -- Recuperation du dernier etat du test
-    SELECT id_test, MAX(test_passage_at) as max_date
+JOIN (
+    SELECT id_test, max(test_passage_at) AS date_max
     FROM test_passage
     GROUP BY id_test
-    )
+) last_tp ON tp.id_test = last_tp.id_test 
+AND (
+    tp.test_passage_at = last_tp.date_max 
+    OR (tp.test_passage_at IS NULL AND last_tp.date_max IS NULL)
+)
 GROUP BY r.id_requirement, r.requirement_name
 ORDER BY r.id_requirement;
 

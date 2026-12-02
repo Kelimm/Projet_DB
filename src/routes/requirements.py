@@ -156,37 +156,6 @@ def requirement_by_id(id_r):
 
     return jsonify(requirement), 200
 
-@requirements_bp.route("/requirements/<int:id_r>",methods=["PATCH"])
-def patch_requirement(id_r):
-    """
-    PATCH
-    """
-    data = request.get_json()
-    conn = get_db_connection()
-    cur = conn.cursor()
-
-    try:
-        for key, item in data.items():
-            cur.execute(
-            """
-            UPDATE requirement
-            SET %s = %s
-            WHERE id_requirement = %s;
-            """,
-            (key, item, id_r)
-            )
-            conn.commit()
-
-    except DatabaseError as e:
-        conn.rollback()
-        return jsonify({"error": str(e)}), 500
-
-    finally:
-        cur.close()
-        conn.close()
-
-    return jsonify("reussi"), 200
-
 # UPDATE (PUT)
 @requirements_bp.route('/requirements/<int:id_r>', methods=['PUT'])
 def update_requirement(id_r):
@@ -354,12 +323,12 @@ def requirements_passed_test():
 
     try:
         cur.execute("""
-            SELECT r.id_requirement, r.requirement_name, t.test_name, tp.test_passage_at, tp.test_state
+            SELECT r.id_requirement, r.requirement_name, t.test_name, tp.test_passage_at, tp.test_state, t.id_test, tp.id_test_passage
             FROM Requirement AS r, Test as t, Test_passage as tp, Requirement_test as rt
             WHERE r.id_requirement = rt.id_requirement
             AND rt.id_test = t.id_test
             AND t.id_test = tp.id_test 
-            ORDER BY r.id_requirement, tp.test_passage_at;
+            ORDER BY r.id_requirement, t.id_test;
             """)
         res = cur.fetchall()
 
@@ -370,7 +339,9 @@ def requirements_passed_test():
                 "requirement_name": r[1],
                 "test_name": r[2],
                 "test_passage_at": r[3],
-                "test_state": r[4]
+                "test_state": r[4],
+                "id_test": r[5],
+                "id_test_passage": r[6]
             })
 
     except DatabaseError as e:
@@ -404,12 +375,15 @@ def requirement_state():
             JOIN requirement_test rt ON r.id_requirement = rt.id_requirement
             JOIN test t ON t.id_test = rt.id_test
             JOIN test_passage tp ON tp.id_test = t.id_test
-            WHERE (tp.id_test, test_passage_at) IN (
-                -- Recuperation du dernier etat du test
-                SELECT id_test, MAX(test_passage_at) as max_date
+            JOIN (
+                SELECT id_test, max(test_passage_at) AS date_max
                 FROM test_passage
                 GROUP BY id_test
-                )
+            ) last_tp ON tp.id_test = last_tp.id_test 
+            AND (
+                tp.test_passage_at = last_tp.date_max 
+                OR (tp.test_passage_at IS NULL AND last_tp.date_max IS NULL)
+            )
             GROUP BY r.id_requirement, r.requirement_name
             ORDER BY r.id_requirement;
             """)

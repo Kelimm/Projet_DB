@@ -15,7 +15,7 @@ def create_campaign():
     """
     data = request.get_json()
 
-    if not data or "campaign_name" not in data or "software_version" not in data or "start_at" not in data:
+    if not data or "campaign_name" not in data or "software_version" not in data or "start_at" not in data: 
         return jsonify({"error": "Missing data (campaign_name, software_version and start_at are required)"}), 400
 
     campaign_name = data.get("campaign_name")
@@ -365,7 +365,7 @@ def campaigns_count_tester(id_c):
 
     return jsonify({"count_tester":res}), 200
 
-@campaigns_bp.route("/campaigns/<int:id_c>", methods=['GET'])
+@campaigns_bp.route("/campaigns/<int:id_c>/test-books", methods=['GET'])
 def campaign_test_book(id_c):
     """
     REQUETE QUESTION 9 : Afficher le cahier de test associé à une campagne
