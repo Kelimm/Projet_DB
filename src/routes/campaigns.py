@@ -349,7 +349,7 @@ def campaigns_count_tester(id_c):
 
     try:
         cur.execute("""
-        SELECT count(DISTINCT tp.id_tester) as count_tester
+        SELECT count(DISTINCT tp.id_tester) as nombre_de_tester_ayant_participe
         FROM test_passage tp
         JOIN test_set ts ON ts.id_test_set = tp.id_test_set
         WHERE ts.id_campaign = %s;
@@ -363,7 +363,7 @@ def campaigns_count_tester(id_c):
         cur.close()
         conn.close()
 
-    return jsonify({"count_tester":res}), 200
+    return jsonify({"nombre_de_tester_participant":res}), 200
 
 @campaigns_bp.route("/campaigns/<int:id_c>/test-books", methods=['GET'])
 def campaign_test_book(id_c):
@@ -459,7 +459,6 @@ FROM Campaign AS c, Test_set AS ts, Test_passage AS tp, Test AS t
 WHERE c.id_campaign = ts.id_campaign
   AND ts.id_test_set = tp.id_test_set
   AND tp.id_test = t.id_test
-  AND tp.test_state <> 'WAITING'
         """)
         res = cur.fetchall()
         info_list = []
