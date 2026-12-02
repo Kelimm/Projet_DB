@@ -86,7 +86,7 @@ WHERE id_test IN (SELECT id_test
       	      	  FROM Test_passage
 		  WHERE id_test_set IN (SELECT id_test_set
 		  		        FROM Test_set
-					WHERE id_campaign = $));
+					WHERE id_campaign = %s));
 
 
 SELECT c.id_campaign,
@@ -118,7 +118,7 @@ WHERE c.id_campaign = ts.id_campaign
   AND t.id_test = s.id_test
   AND s.id_stage = sp.id_stage
   AND sp.id_test_passage = tp.id_test_passage
-  AND c.id_campaign = %s
+  AND c.id_campaign = %s;
 
 
 --question 10
@@ -140,13 +140,13 @@ SELECT t.id_test,
 FROM Test AS t,
      Test_passage AS tp
 WHERE t.id_test = tp.id_test
-  AND t.id_test = %s
+  AND t.id_test = %s;
 
 --question 12
 SELECT count(DISTINCT tp.id_tester) as count_tester
 FROM test_passage tp
 JOIN test_set ts ON ts.id_test_set = tp.id_test_set
-WHERE ts.id_campaign = %s
+WHERE ts.id_campaign = %s;
 
 --question 13
 SELECT tp.id_tester, t.tester_name, COUNT(id_test) AS count_test
@@ -161,7 +161,7 @@ SELECT c.id_campaign, c.campaign_name, c.start_at, c.end_at,
 FROM Campaign AS c, Test_set AS ts, Test_passage AS tp, Test AS t
 WHERE c.id_campaign = ts.id_campaign
   AND ts.id_test_set = tp.id_test_set
-  AND tp.id_test = t.id_test
+  AND tp.id_test = t.id_test;
 
 --question15 (deux versions car on demadande que des elemnts d'une table on peut donc faire sous requete et jointure
 SELECT *
@@ -172,14 +172,16 @@ WHERE id_requirement not in (SELECT id_requirement
 					      FROM Test_passage
 					      WHERE test_state = 'KO'));
 
-
 SELECT r.*
 FROM Requirement AS r
-WHERE NOT EXISTS (SELECT *
-      	  	 FROM Requirement_test AS rt,
-         	 Test_passage AS tp
-    		 WHERE rt.id_requirement = r.id_requirement
-      		 AND rt.id_test = tp.id_test
+WHERE NOT EXISTS (
+    SELECT *
+    FROM Requirement_test AS rt,
+         Test_passage AS tp
+    WHERE rt.id_requirement = r.id_requirement
+      AND rt.id_test = tp.id_test
+      AND tp.test_state = 'KO'
+);
 
 --question 16
 SELECT r.id_requirement, 
@@ -225,7 +227,7 @@ HAVING count(id_test) > (
     JOIN tester t ON t.id_tester = tp.id_tester
     GROUP BY tp.id_tester, t.tester_name
     ) 
-)
+);
 
 --question 20
 SELECT t.id_test, t.test_name, t.test_description, t.condition_init, t.id_plan, tp.test_state
