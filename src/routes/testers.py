@@ -323,19 +323,19 @@ def get_testers_above_average_tests():
     try:
         cur.execute(
             """
-                SELECT t.id_tester, t.tester_name, count(id_test) as nb_test
+                SELECT t.id_tester, t.tester_name, count(id_test) as number_of_tests_performed
                 FROM test_passage tp
                 JOIN tester t ON t.id_tester = tp.id_tester
                 GROUP BY t.id_tester, t.tester_name
                 HAVING count(id_test) > (
-                    SELECT AVG(nb_tests) as average
+                    SELECT AVG(number_of_tests_performed) as average
                     FROM (
-                    SELECT tp.id_tester, t.tester_name, count(id_test) as nb_tests
+                    SELECT tp.id_tester, t.tester_name, count(id_test) as number_of_tests_performed
                     FROM test_passage tp
                     JOIN tester t ON t.id_tester = tp.id_tester
                     GROUP BY tp.id_tester, t.tester_name
                     ) 
-                )
+                );
                 """
         )
 
@@ -347,7 +347,7 @@ def get_testers_above_average_tests():
             list_testers.append({
                 "id_tester": r[0],
                 "tester_name": r[1],
-                "count_tests": r[2]
+                "number_of_tests_performed": r[2]
             })
 
     except DatabaseError as e:
