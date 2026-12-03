@@ -2,26 +2,26 @@ from flask import Blueprint, jsonify, request
 from psycopg2 import DatabaseError
 from data_base import get_db_connection
 
-requirements_bp = Blueprint("requirements", __name__)
+campaigns_bp = Blueprint("campaigns", __name__)
 
 # --------------------------------------------------------------------------------------------
-# REQUETES CRUD :
+# REQUETES CRUD POUR CAMPAIGN :
 
 # POST (CREATE)
-@requirements_bp.route('/requirements', methods=['POST'])
-def create_requirement():
+@campaigns_bp.route('/campaigns', methods=['POST'])
+def create_campaign():
     """
-    CREATE (POST) pour la table requirement
+    CREATE (POST) pour la table campaign
     """
     data = request.get_json()
 
-    if not data or "requirement_name" not in data or "requirement_description" not in data:
-        return jsonify({
-            "ERROR": "Missing data"
-        }), 400
+    if not data or "campaign_name" not in data or "software_version" not in data or "start_at" not in data:
+        return jsonify({"error": "Missing data (campaign_name, software_version and start_at are required)"}), 400
 
-    req_name = data.get("requirement_name")
-    req_desc = data.get("requirement_description")
+    campaign_name = data.get("campaign_name")
+    software_version = data.get("software_version")
+    start_at = data.get("start_at")
+    end_at = data.get("end_at")  # Peut être None (NULL en base)
 
     conn = get_db_connection()
     cur = conn.cursor()
@@ -29,21 +29,22 @@ def create_requirement():
     try:
         cur.execute(
             """
-            INSERT INTO requirement (requirement_name, requirement_description)
-            VALUES (%s,%s)
-            -- RETURNING permet de renvoyer la requete sans ça fetchone() ne récupère rien
-            RETURNING id_requirement, requirement_name, requirement_description 
+            INSERT INTO campaign (campaign_name, software_version, start_at, end_at)
+            VALUES (%s, %s, %s, %s)
+            RETURNING id_campaign, campaign_name, software_version, start_at, end_at;
             """,
-            (req_name, req_desc)
+            (campaign_name, software_version, start_at, end_at)
         )
 
         new_row = cur.fetchone()
         conn.commit()
 
-        new_req = {
-            "id_requirement": new_row[0],
-            "requirement_name": new_row[1],
-            "requirement_description": new_row[2],
+        new_campaign = {
+            "id_campaign": new_row[0],
+            "campaign_name": new_row[1],
+            "software_version": new_row[2],
+            "start_at": str(new_row[3]),
+            "end_at": str(new_row[4]) if new_row[4] else None,
         }
 
     except DatabaseError as e:
@@ -54,11 +55,144 @@ def create_requirement():
         cur.close()
         conn.close()
 
-    return jsonify(new_req), 201  # Code HTTP "created"
+    return jsonify(new_campaign), 201
+
+
+# GET ALL
+@campaigns_bp.route('/campaigns', methods=['GET'])
+def get_all_campaigns():
+    """
+    Renvoie toutes les campagnes
+    """
+    conn = get_db_connection()
+    cur = conn.cursor()
+
+    try:
+        cur.execute(
+            "SELECT id_campaign, campaign_name, software_version, start_at, end_at FROM campaign;"
+        )
+        res = cur.fetchall()
+
+        campaigns = []
+        for r in res:
+            campaigns.append({
+                "id_campaign": r[0],
+                "campaign_name": r[1],
+                "software_version": r[2],
+                "start_at": str(r[3]),
+                "end_at": str(r[4]) if r[4] else None,
+            })
+
+    except DatabaseError as e:
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        cur.close()
+        conn.close()
+
+    return jsonify(campaigns), 200
+
+
+# GET (by_id)
+@campaigns_bp.route("/campaigns/<int:id_c>", methods=['GET'])
+def campaign_by_id(id_c):
+    """
+    Renvoie tout pour la campagne d'id = id_c
+    """
+    conn = get_db_connection()
+    cur = conn.cursor()
+
+    try:
+        cur.execute(
+            """
+            SELECT id_campaign, campaign_name, software_version, start_at, end_at
+            FROM campaign
+            WHERE id_campaign = %s;
+            """,
+            (id_c,)
+        )
+
+        res = cur.fetchone()
+
+        if not res:
+            return jsonify({"error": "Campaign not found"}), 404
+
+        campaign = {
+            "id_campaign": res[0],
+            "campaign_name": res[1],
+            "software_version": res[2],
+            "start_at": str(res[3]),
+            "end_at": str(res[4]) if res[4] else None,
+        }
+
+    except DatabaseError as e:
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        cur.close()
+        conn.close()
+
+    return jsonify(campaign), 200
+
+
+# UPDATE (PUT)
+@campaigns_bp.route('/campaigns/<int:id_c>', methods=['PUT'])
+def update_campaign(id_c):
+    """
+    UPDATE (PUT) pour la table campaign
+    """
+    data = request.get_json()
+
+    if not data or "campaign_name" not in data or "software_version" not in data or "start_at" not in data:
+        return jsonify({"error": "Missing data (campaign_name, software_version and start_at are required)"}), 400
+
+    campaign_name = data.get("campaign_name")
+    software_version = data.get("software_version")
+    start_at = data.get("start_at")
+    end_at = data.get("end_at")
+
+    conn = get_db_connection()
+    cur = conn.cursor()
+
+    try:
+        cur.execute(
+            """
+            UPDATE campaign
+            SET campaign_name = %s, software_version = %s, start_at = %s, end_at = %s
+            WHERE id_campaign = %s
+            RETURNING id_campaign, campaign_name, software_version, start_at, end_at;
+            """,
+            (campaign_name, software_version, start_at, end_at, id_c)
+        )
+
+        updated_row = cur.fetchone()
+
+        if not updated_row:
+            return jsonify({"error": "Campaign not found"}), 404
+
+        conn.commit()
+
+        updated_campaign = {
+            "id_campaign": updated_row[0],
+            "campaign_name": updated_row[1],
+            "software_version": updated_row[2],
+            "start_at": str(updated_row[3]),
+            "end_at": str(updated_row[4]) if updated_row[4] else None,
+        }
+
+    except DatabaseError as e:
+        conn.rollback()
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        cur.close()
+        conn.close()
+
+    return jsonify(updated_campaign), 200
 
 #PATCH
-@requirements_bp.route("/requirements/<int:id_r>",methods=["PATCH"])
-def patch_requirement(id_r):
+@campaigns_bp.route("/campaigns/<int:id_c>",methods=["PATCH"])
+def patch_campaign(id_c):
     """
     PATCH
     """
@@ -69,11 +203,11 @@ def patch_requirement(id_r):
         for key, item in data.items():
             cur.execute(
             f"""
-            UPDATE requirement
+            UPDATE Campaign
                 SET {key}  = %s
-                WHERE id_requirement = %s;
+                WHERE id_campaign = %s;
             """,
-            (item, id_r)
+            (item, id_c)
             )
             conn.commit()
 
@@ -87,118 +221,31 @@ def patch_requirement(id_r):
 
     return jsonify("reussi"), 200
 
-# GET ALL (REQUEST)
-@requirements_bp.route('/requirements', methods=['GET'])
-def get_all_requirements():
+# DELETE
+@campaigns_bp.route("/campaigns/<int:id_c>", methods=["DELETE"])
+def delete_campaign(id_c):
     """
-    QUESTION 1
+    DELETE pour la table campaign
     """
-    conn = get_db_connection()
-    cur = conn.cursor()
-
-    try:
-        cur.execute(
-            "SELECT * FROM requirement;"
-        )
-
-        res = cur.fetchall()
-
-        requirements = []
-        for r in res:
-            requirements.append({
-                "id_requirement": r[0],
-                "requirement_name": r[1],
-                "requirement_description": r[2],
-            })
-
-    except DatabaseError as e:
-        return jsonify({"error": str(e)}), 500
-
-    finally:
-        cur.close()
-        conn.close()
-
-    return jsonify(requirements), 200
-
-# GET (by_id)
-@requirements_bp.route("/requirements/<int:id_r>", methods=['GET'])
-def requirement_by_id(id_r):
-    """
-    Renvoie tout pour l'exigence d'id = id_r
-    """
-    conn = get_db_connection()
-    cur = conn.cursor()
-
-    try:
-        cur.execute(
-            """SELECT * FROM requirement
-            WHERE id_requirement = %s;
-            """, (id_r,)
-        )
-
-        res = cur.fetchone()
-
-        if not res :
-            return jsonify({"error": "Requirement not found"}), 404
-
-        requirement = {
-            "id_requirement": res[0],
-            "requirement_name": res[1],
-            "requirement_description": res[2],
-        }
-
-    except DatabaseError as e:
-        return jsonify({"error": str(e)}), 500
-
-    finally:
-        cur.close()
-        conn.close()
-
-    return jsonify(requirement), 200
-
-# UPDATE (PUT)
-@requirements_bp.route('/requirements/<int:id_r>', methods=['PUT'])
-def update_requirement(id_r):
-    """
-    UPDATE (PUT) pour la table requirement
-    """
-    data = request.get_json()
-
-    if not data or "requirement_name" not in data or "requirement_description" not in data:
-        return jsonify({
-            "ERROR": "Missing data"
-        }), 400
-
-    req_name = data.get("requirement_name")
-    req_desc = data.get("requirement_description")
-
     conn = get_db_connection()
     cur = conn.cursor()
 
     try:
         cur.execute(
             """
-            UPDATE requirement
-                SET requirement_name = %s, requirement_description = %s
-                WHERE id_requirement = %s
-            -- RETURNING permet de renvoyer la requete sans ça fetchone() ne récupère rien
-            RETURNING id_requirement, requirement_name, requirement_description;
+            DELETE FROM campaign
+            WHERE id_campaign = %s
+            RETURNING id_campaign;
             """,
-            (req_name, req_desc, id_r)
+            (id_c,)
         )
 
-        updated_row = cur.fetchone()
-        
-        if not updated_row:
-            return jsonify({"error": "Requirement not found"}), 404    
-        
-        conn.commit()
+        deleted_row = cur.fetchone()
 
-        updated_req = {
-            "id_requirement": updated_row[0],
-            "requirement_name": updated_row[1],
-            "requirement_description": updated_row[2],
-        }
+        if not deleted_row:
+            return jsonify({"error": "Campaign not found"}), 404
+
+        conn.commit()
 
     except DatabaseError as e:
         conn.rollback()
@@ -208,64 +255,37 @@ def update_requirement(id_r):
         cur.close()
         conn.close()
 
-    return jsonify(updated_req), 200 
+    return jsonify({"message": f"Campaign {id_c} deleted successfully"}), 200
 
-# DELETE
-@requirements_bp.route("/requirements/<int:id_r>", methods=["DELETE"])
-def delete_requirement(id_r):
+#--------------------------------------------------------------------------------------------
+
+@campaigns_bp.route("/campaigns/<int:id_c>/stages-failed", methods=['GET'])
+def campaign_failed_stages(id_c):
     """
-    DELETE
-    """
-    conn = get_db_connection()
-    cur = conn.cursor()
-
-    try:
-        cur.execute(
-            """DELETE FROM requirement
-            WHERE id_requirement = %s
-            RETURNING id_requirement;
-            """, (id_r,)
-        )
-
-        deleted_row = cur.fetchone()
-
-        if not deleted_row :
-            return jsonify({"error": "Requirement not found"}), 404
-
-        conn.commit()
-
-    except DatabaseError as e:
-        return jsonify({"error": str(e)}), 500
-
-    finally:
-        cur.close()
-        conn.close()
-
-    return jsonify({"message": f"Requirement {id_r} deleted successfully"}), 200
-
-# --------------------------------------------------------------------------------------------
-
-@requirements_bp.route("/requirements/<int:id_r>/tests", methods=['GET'])
-def test_for_requirement(id_r):
-    """
-    REQUETE QUESTION 2
+    REQUETE QUESTION 6
     """
     conn = get_db_connection()
     cur = conn.cursor()
 
     try:
         cur.execute("""
-            SELECT rt.id_test, t.test_name
-            FROM Test as t, Requirement_test as rt
-            WHERE t.id_test = rt.id_test
-            AND rt.id_requirement = %s ;
-            """, (id_r,))
+            SELECT sp.id_stage_passage, s.stage_name, sp.state_stage, sp.commentary
+            FROM stage_passage sp
+            JOIN test_passage tp ON sp.id_test_passage = tp.id_test_passage
+            JOIN test_set ts ON tp.id_test_set = ts.id_test_set
+            JOIN stage s ON sp.id_stage = s.id_stage
+            WHERE ts.id_campaign = %s
+            AND sp.state_stage = 'KO';
+            """, (id_c,))
         res = cur.fetchall()
-        test = []
+
+        campaign_failed_stages = []
         for r in res:
-            test.append({
-                "id_test": r[0],
-                "test_name": r[1]
+            campaign_failed_stages.append({
+                "id_stage_passage": r[0],
+                "stage_name": r[1],
+                "state_stage": r[2],
+                "commentary": r[3]
             })
 
     except DatabaseError as e:
@@ -275,127 +295,142 @@ def test_for_requirement(id_r):
         cur.close()
         conn.close()
 
-    return jsonify(test), 200
+    return jsonify(campaign_failed_stages), 200
 
-@requirements_bp.route("/requirements/tests-count", methods=['GET'])
-def nb_test_requirement():
+@campaigns_bp.route("/campaigns/nr/<int:id_c>", methods=['GET'])
+def campaigns_non_regression_tests(id_c):
     """
-    REQUETE QUESTION 3
-    """
-    conn = get_db_connection()
-    cur = conn.cursor()
-
-    try:
-        cur.execute("""
-            SELECT r.id_requirement, r.requirement_name, count(id_test) as nb_test
-            FROM Requirement as r LEFT JOIN Requirement_test as rt 
-            ON r.id_requirement = rt.id_requirement
-            GROUP BY r.id_requirement
-            ORDER BY r.id_requirement;
-            """)
-        res = cur.fetchall()
-
-        nb_test = []
-        for r in res:
-            nb_test.append({
-                "id_requirement": r[0],
-                "requirement_name": r[1],
-                "nb_test": r[2]
-            })
-
-
-    except DatabaseError as e:
-        return jsonify({"error": str(e)}), 500
-
-    finally:
-        cur.close()
-        conn.close()
-
-    return jsonify(nb_test), 200
-
-@requirements_bp.route("/requirements/passed-tests", methods=['GET'])
-def requirements_passed_test():
-    """
-    REQUETE QUESTION 4
+    REQUETE QUESTION 10
     """
     conn = get_db_connection()
     cur = conn.cursor()
 
     try:
         cur.execute("""
-            SELECT r.id_requirement, r.requirement_name, t.test_name, tp.test_passage_at, tp.test_state, t.id_test, tp.id_test_passage
-            FROM Requirement AS r, Test as t, Test_passage as tp, Requirement_test as rt
-            WHERE r.id_requirement = rt.id_requirement
-            AND rt.id_test = t.id_test
-            AND t.id_test = tp.id_test 
-            ORDER BY r.id_requirement, t.id_test;
-            """)
-        res = cur.fetchall()
+        SELECT id_test,
+            test_state,
+            test_passage_at
+        FROM test_passage
+        WHERE id_test_set IN (SELECT id_test_set
+                      FROM test_set
+                      WHERE id_campaign = %s
+                      AND type_test_set = 'Non_regression');
 
-        requirements_list = []
-        for r in res:
-            requirements_list.append({
-                "id_requirement": r[0],
-                "requirement_name": r[1],
-                "test_name": r[2],
-                "test_passage_at": r[3],
-                "test_state": r[4],
-                "id_test": r[5],
-                "id_test_passage": r[6]
-            })
-
-    except DatabaseError as e:
-        return jsonify({"error": str(e)}), 500
-
-    finally:
-        cur.close()
-        conn.close()
-
-    return jsonify(requirements_list), 200
-    
-@requirements_bp.route("/requirements/state", methods=['GET'])
-def requirement_state():
-    """
-    REQUETE QUESTION 5
-    """
-    conn = get_db_connection()
-    cur = conn.cursor()
-
-    try:
-        cur.execute("""
-            SELECT  r.id_requirement, 
-            r.requirement_name, 
-            CASE
-                WHEN BOOL_OR(tp.test_state = 'KO') THEN 'KO'
-                WHEN BOOL_OR(tp.test_state = 'WAITING') THEN 'WAITING'
-                ELSE 'OK'
-            END AS requirement_state
-            
-            FROM requirement r
-            JOIN requirement_test rt ON r.id_requirement = rt.id_requirement
-            JOIN test t ON t.id_test = rt.id_test
-            JOIN test_passage tp ON tp.id_test = t.id_test
-            JOIN (
-                SELECT id_test, max(test_passage_at) AS date_max
-                FROM test_passage
-                GROUP BY id_test
-            ) last_tp ON tp.id_test = last_tp.id_test 
-            AND (
-                tp.test_passage_at = last_tp.date_max 
-                OR (tp.test_passage_at IS NULL AND last_tp.date_max IS NULL)
+            """, (id_c,))
+        
+        test_non_r = cur.fetchall()
+        list_nr = []
+        for r in test_non_r:
+            list_nr.append(
+                {
+                    "id_test": r[0],
+                    "test_state": r[1],
+                    "test_passage_at": str(r[2]) if r[2] else None,
+                }
             )
-            GROUP BY r.id_requirement, r.requirement_name
-            ORDER BY r.id_requirement;
-            """)
+
+    except DatabaseError as e:
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        cur.close()
+        conn.close()
+
+    return jsonify(list_nr), 200
+
+
+@campaigns_bp.route("/campaigns/<int:id_c>/count-tester", methods=['GET'])
+def campaigns_count_tester(id_c):
+    """
+    QUESTION 12
+    """
+    conn = get_db_connection()
+    cur = conn.cursor()
+
+    try:
+        cur.execute("""
+        SELECT count(DISTINCT tp.id_tester) as nombre_de_tester_ayant_participe
+        FROM test_passage tp
+        JOIN test_set ts ON ts.id_test_set = tp.id_test_set
+        WHERE ts.id_campaign = %s;
+        """, (id_c,))
+        res = cur.fetchone()[0]
+
+    except DatabaseError as e:
+        return jsonify({"error": str(e)}), 500
+        
+    finally:
+        cur.close()
+        conn.close()
+
+    return jsonify({"nombre_de_tester_participant":res}), 200
+
+@campaigns_bp.route("/campaigns/<int:id_c>/test-books", methods=['GET'])
+def campaign_test_book(id_c):
+    """
+    REQUETE QUESTION 9 : Afficher le cahier de test associé à une campagne
+    """
+    conn = get_db_connection()
+    cur = conn.cursor()
+
+    try:
+        cur.execute("""
+            SELECT c.id_campaign,
+                   c.campaign_name,
+                   ts.id_test_set,
+                   ts.type_test_set,
+                   t.id_test,
+                   t.test_name,
+                   t.test_description,
+                   t.condition_init,
+                   tp.id_test_passage,
+                   tp.test_state,
+                   tp.test_passage_at,
+                   s.id_stage,
+                   s.stage_name,
+                   s.stage_description,
+                   s.expectation,
+                   sp.state_stage,
+                   sp.commentary
+            FROM Campaign AS c,
+                 Test_set AS ts,
+                 Test_passage AS tp,
+                 Test AS t,
+                 Stage AS s,
+                 Stage_passage AS sp
+            WHERE c.id_campaign = ts.id_campaign
+              AND ts.id_test_set = tp.id_test_set
+              AND tp.id_test = t.id_test
+              AND t.id_test = s.id_test
+              AND s.id_stage = sp.id_stage
+              AND sp.id_test_passage = tp.id_test_passage
+              AND c.id_campaign = %s;
+            """, (id_c,))
+        
         res = cur.fetchall()
-
-        requirements_state = []
+        test_book = []
         for r in res:
-            requirements_state.append({
-                "id_requirement": r[0],
-                "requirement_name": r[1],
-                "requirement_state": r[2]
-            })
+            test_book.append(
+                {
+                    "id_campaign": r[0],
+                    "campaign_name": r[1],
+                    "id_test_set": r[2],
+                    "type_test_set": r[3],
+                    "id_test": r[4],
+                    "test_name": r[5],
+                    "test_description": r[6],
+                    "initial_condition": r[7],
+                    "id_test_passage": r[8],
+                    "test_state": r[9],
+                    "test_passage_at": str(r[10]) if r[10] else None,
+                    "id_stage": r[11],
+                    "stage_name": r[12],
+                    "stage_description": r[13],
+                    "expectation": r[14],
+                    "state_stage": r[15],
+                    "commentary": r[16],
+                }
+            )
 
     except DatabaseError as e:
         return jsonify({"error": str(e)}), 500
@@ -404,217 +439,49 @@ def requirement_state():
         cur.close()
         conn.close()
 
-    return jsonify(requirements_state), 200
+    return jsonify(test_book), 200
 
-@requirements_bp.route("/requirements/nb-test-more-than-3", methods=['GET'])
-def count_requirements_with_more_than_3_test():
+@campaigns_bp.route("/campaigns/info", methods=['GET'])
+def campaigns_information():
     """
-    REQUETE QUESTION 8
-    """
-    conn = get_db_connection()
-    cur = conn.cursor()
-
-    try:
-        cur.execute("""
-            SELECT count(*) as nbexigence
-            FROM (
-                SELECT id_requirement
-                FROM requirement_test
-                GROUP BY id_requirement
-                HAVING count(id_test) > 3
-            );
-            """)
-        # Récupération de l'élément 0 car fetchone renvoie un tuple
-        nb_requirement = cur.fetchone()[0]
-
-    except DatabaseError as e:
-        return jsonify({"error": str(e)}), 500
-
-    finally:
-        cur.close()
-        conn.close()
-
-    return jsonify({"Nombre d'exigences couverte par plus de 3 tests": nb_requirement}), 200
-
-@requirements_bp.route("/requirements/sorted-by-ok-tests", methods=['GET'])
-def requirements_sorted_by_ok_tests():
-    """
-    QUESTION 16
+    QUESTION 14
     """
     conn = get_db_connection()
     cur = conn.cursor()
 
     try:
         cur.execute("""
-        SELECT r.id_requirement, r.requirement_name, r.requirement_description, COUNT(tp.id_test_passage) AS number_of_tests_OK
 
-
-        FROM requirement r
-        LEFT JOIN requirement_test rt ON rt.id_requirement = r.id_requirement
-        LEFT JOIN test_passage tp ON tp.id_test = rt.id_test AND tp.test_state = 'OK'
-        GROUP BY r.id_requirement, r.requirement_name, r.requirement_description
-        ORDER BY number_of_tests_OK DESC;
+SELECT c.id_campaign, c.campaign_name, c.start_at, c.end_at, 
+       ts.id_test_set, ts.type_test_set, 
+       t.id_test, t.test_name, tp.test_state
+FROM Campaign AS c, Test_set AS ts, Test_passage AS tp, Test AS t
+WHERE c.id_campaign = ts.id_campaign
+  AND ts.id_test_set = tp.id_test_set
+  AND tp.id_test = t.id_test;
         """)
         res = cur.fetchall()
-
-        requirements_sorted = []
-
+        info_list = []
         for r in res:
-            requirements_sorted.append({
-                "id_requirement": r[0],
-                "requirement_name": r[1],
-                "requirement_description": r[2],
-                "nnumber_of_tests_OK": r[3]
-            })
-    
+            info_list.append(
+                {
+                    "id_campaign": r[0],
+                    "campaign_name": str(r[1]),
+                    "start_at": str(r[2]),
+                    "end_at": str(r[3]) if r[3] else None,
+                    "id_test_set": r[4],
+                    "type_test_set": r[5],
+                    "id_test": r[6],
+                    "test_name": r[7],
+                    "test_state": r[8]
+                }
+            )
+        
     except DatabaseError as e:
         return jsonify({"error": str(e)}), 500
-
+        
     finally:
         cur.close()
         conn.close()
 
-    return jsonify(requirements_sorted), 200
-
-
-@requirements_bp.route("/requirements/no-fail", methods=["GET"])
-def never_fail():
-    """
-    REQUETE QUESTION 15 : Exigences n'ayant jamais eu de test en échec ('KO')
-    """
-    conn = get_db_connection()
-    cur = conn.cursor()
-
-    try:
-        cur.execute("""
-            SELECT r.*
-            FROM Requirement AS r
-            WHERE NOT EXISTS (
-                SELECT *
-                FROM Requirement_test AS rt,
-                     Test_passage AS tp
-                WHERE rt.id_requirement = r.id_requirement
-                AND rt.id_test = tp.id_test
-                AND tp.test_state = 'KO'
-            );
-        """)
-
-        res = cur.fetchall()
-        no_fail = []
-
-        for r in res:
-            no_fail.append({
-                "id_requirement": r[0],
-                "requirement_name": r[1],
-                "requirement_description": r[2]
-            })
-
-    except DatabaseError as e:
-        return jsonify({"error": str(e)}), 500
-
-    finally:
-        cur.close()
-        conn.close()
-
-    return jsonify(no_fail), 200
-
-
-@requirements_bp.route("/requirements/sorted-by-last-test-date", methods=['GET'])
-def sorted_by_last_test_date():
-    """
-    QUESTION 21
-    """
-    conn = get_db_connection()
-    cur = conn.cursor()
-
-    try:
-        cur.execute("""
-            SELECT r.*, MAX(tp.test_passage_at) as last_test_at
-            FROM requirement r
-            JOIN requirement_test rt ON r.id_requirement = rt.id_requirement
-            JOIN test_passage tp ON tp.id_test = rt.id_test
-            WHERE (tp.id_test, tp.test_passage_at) IN (
-            SELECT id_test, MAX(test_passage_at)
-            FROM test_passage
-            GROUP BY id_test
-            ) 
-            GROUP BY r.id_requirement, r.requirement_name, r.requirement_description
-            ORDER BY last_test_at ASC;
-        """)
-
-        res = cur.fetchall()
-
-        list_requirements = []
-
-        for r in res:
-            list_requirements.append({
-                "id_requirement": r[0],
-                "requirement_name": r[1],
-                "requirement_description": r[2],
-                "last_test_at": r[3]
-            })
-
-    except DatabaseError as e:
-        return jsonify({"error": str(e)}), 500
-
-    finally:
-        cur.close()
-        conn.close()
-
-    return jsonify(list_requirements), 200
-
-
-@requirements_bp.route("/requirements/summary", methods=["GET"])
-def requirement_summary():
-    """
-    REQUETE QUESTION 22 
-    """
-    conn = get_db_connection()
-    cur = conn.cursor()
-
-    try:
-        cur.execute("""
-SELECT r.id_requirement,
-       r.requirement_name,
-       COUNT(DISTINCT rt.id_test) AS nb_test_total, --distincte si un test est passé plusieurs fois
-       CASE
-           WHEN COUNT(CASE WHEN tp.test_state = 'KO' THEN 1 END) > 0 THEN 'KO' -- des qqu'un test est ko on STOP
-           WHEN COUNT(CASE WHEN tp.test_state = 'WAITING' THEN 1 END) > 0 THEN 'WAITING'
-           WHEN COUNT(tp.id_test_passage) = 0 THEN 'Non testée' -- grace a la jointure gauche on a aussi les non teste
-           ELSE 'OK'
-       END AS etat_exigence,
-       COUNT(DISTINCT CASE WHEN tp.test_state = 'KO' THEN tp.id_test END) AS nb_tests_ko, --condition ici afin de ne pas supprimer pour les autres resultat avec un where
-       -- RANK() et OVER trouvés sur internet car on ne connaissait pas : permet de classer les exigences selon leur nombre de tests KO croissant sans écraser les lignes du GROUP BY
-       RANK() OVER (
-           ORDER BY COUNT(DISTINCT CASE WHEN tp.test_state = 'KO' THEN tp.id_test END) ASC -- pareil que pour conter le nombre de test KO au dessus
-       ) AS rang
-FROM Requirement AS r
-JOIN Requirement_test AS rt
-  ON r.id_requirement = rt.id_requirement
-LEFT JOIN Test_passage AS tp --LEFT join afin de garder aussi les exigences dont les tests ne sont pas encore réalisé
-       ON rt.id_test = tp.id_test
-GROUP BY r.id_requirement, r.requirement_name
-ORDER BY rang ASC; --tri final pour afficher les lignes dans l'ordre du classement
-        """)
-
-        res = cur.fetchall()
-
-        synthese = []
-        for r in res:
-            synthese.append({
-                "id_requirement": r[0],
-                "requirement_name": r[1],
-                "nb_test_total": r[2],
-                "etat_exigence": r[3],
-                "nb_tests_ko": r[4],
-                "rang": r[5]
-            })
-
-    except DatabaseError as e:
-        return jsonify({"error": str(e)}), 500
-
-    finally:
-        cur.close()
-        conn.close()
-
-    return jsonify(synthese), 200
+    return jsonify(info_list), 200
