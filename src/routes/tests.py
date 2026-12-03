@@ -273,14 +273,11 @@ def test_in_date(date1, date2):
 
     try:
         cur.execute("""
-            SELECT t.id_test, t.test_name, tp.id_tester, tp.test_state
-            FROM Test as t
-            JOIN test_passage tp ON tp.id_test = t.id_test
-            WHERE t.id_test IN (
-                SELECT id_test
-                FROM Test_passage
-                WHERE test_passage_at BETWEEN %s AND %s
-            );
+        SELECT t.id_test, t.test_name, tp.id_tester, tp.test_state
+        FROM Test AS t
+        JOIN test_passage AS tp ON tp.id_test = t.id_test
+        WHERE tp.test_passage_at BETWEEN %s AND %s
+        ORDER BY tp.id_test;
             """, (date1, date2))
         res = cur.fetchall()
 

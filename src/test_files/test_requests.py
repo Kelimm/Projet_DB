@@ -31,7 +31,7 @@ REQUETES_QUESTIONS = {
     "q4": ("/requirements/passed-tests", "Q4: Résultats des tests passés"),
     "q5": ("/requirements/state", "Q5: État global des exigences"),
     "q6": ("/campaigns/1/stages-failed", "Q6: Étapes en échec (Campagne 1)"),
-    "q7": ("/tests/dates/2026-12-01/2026-12-03", "Q7: Tests entre deux dates"),
+    "q7": ("/tests/dates/2026-12-01/2027-12-01", "Q7: Tests entre deux dates"),
     "q8": ("/requirements/nb-test-more-than-3", "Q8: Exigences > 3 tests"),
     "q9": ("/campaigns/1/test-books", "Q9: Cahier de test (Campagne 1)"),
     "q10": ("/campaigns/nr/2", "Q10: Tests non-régression (Campagne 1)"),
