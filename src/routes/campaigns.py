@@ -404,7 +404,7 @@ def campaign_test_book(id_c):
               AND t.id_test = s.id_test
               AND s.id_stage = sp.id_stage
               AND sp.id_test_passage = tp.id_test_passage
-              AND c.id_campaign = %s
+              AND c.id_campaign = %s;
             """, (id_c,))
         
         res = cur.fetchall()
@@ -458,7 +458,7 @@ SELECT c.id_campaign, c.campaign_name, c.start_at, c.end_at,
 FROM Campaign AS c, Test_set AS ts, Test_passage AS tp, Test AS t
 WHERE c.id_campaign = ts.id_campaign
   AND ts.id_test_set = tp.id_test_set
-  AND tp.id_test = t.id_test
+  AND tp.id_test = t.id_test;
         """)
         res = cur.fetchall()
         info_list = []
