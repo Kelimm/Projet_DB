@@ -30,7 +30,7 @@ CHECK (VALUE IN ('Non_regression', 'Functional'));
 CREATE TABLE Requirement (
     id_requirement SERIAL PRIMARY KEY,
     requirement_name VARCHAR(50) NOT NULL,
-    requirement_description VARCHAR(255)
+    requirement_description VARCHAR(255) NOT NULL
 );
 
 CREATE TABLE Plan (
@@ -41,7 +41,7 @@ CREATE TABLE Plan (
 CREATE TABLE Test (
     id_test SERIAL PRIMARY KEY,
     test_name VARCHAR(50) NOT NULL,
-    test_description VARCHAR(255),
+    test_description VARCHAR(255) NOT NULL,
     condition_init VARCHAR(255),
     id_plan INT NOT NULL REFERENCES Plan(id_plan) ON DELETE CASCADE
 );
@@ -55,7 +55,7 @@ CREATE TABLE Requirement_test (
 CREATE TABLE Stage (
     id_stage SERIAL PRIMARY KEY,
     stage_name VARCHAR(50) NOT NULL,
-    stage_description VARCHAR(255),
+    stage_description VARCHAR(255) NOT NULL,
     expectation VARCHAR(255) NOT NULL, 
     id_test INT NOT NULL REFERENCES Test(id_test) ON DELETE CASCADE
 );
