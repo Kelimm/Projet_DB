@@ -74,6 +74,14 @@ FROM (
     HAVING count(id_test) > 3
 );
 
+--question8
+SELECT count(*) as nbexigence
+FROM (
+    SELECT id_requirement
+    FROM requirement_test
+    GROUP BY id_requirement
+    HAVING count(id_test) > 3
+);
 --question 9
 --réalisé our montrer que la sous requete aurai était possible seulement si on nous demandais les éléments d'une seule table dans le select
 SELECT *
