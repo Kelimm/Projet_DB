@@ -579,6 +579,7 @@ SELECT r.id_requirement,
        COUNT(DISTINCT rt.id_test) AS nb_test_total, --distincte si un test est passé plusieurs fois
        CASE
            WHEN COUNT(CASE WHEN tp.test_state = 'KO' THEN 1 END) > 0 THEN 'KO' -- des qqu'un test est ko on STOP
+           WHEN COUNT(CASE WHEN tp.test_state = 'WAITING' THEN 1 END) > 0 THEN 'WAITING'
            WHEN COUNT(tp.id_test_passage) = 0 THEN 'Non testée' -- grace a la jointure gauche on a aussi les non teste
            ELSE 'OK'
        END AS etat_exigence,
