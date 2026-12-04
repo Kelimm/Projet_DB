@@ -7,7 +7,7 @@ ou au lien suivant https://hackmd.io/@FC25dtr/ByggIHLCGe)
 | *RADI* |*Kelim*|
 | *PACHER* |*Tonin*|
 | L3 | *Groupe 1* |
-## 1\.Analyse du besoin 
+## 1.Analyse du besoin 
 
 Pour faciliter l'analyse du sujet et la construction du modèle MEA, on commence par créer un **dictionnaire de données**. Il recense toutes les informations importantes et nécessaires à la création du MEA.
 
