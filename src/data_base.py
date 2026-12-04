@@ -1,5 +1,9 @@
 from utils import DBConfig
 import psycopg2
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+SQL_DIR = BASE_DIR / "sql"
 
 # Connect to the database.
 def get_db_connection():
@@ -29,13 +33,13 @@ def execute_sql_file(filename):
         conn.close()
 
 def create_tables(): # lancer le code depuis src pour que ça marche
-    execute_sql_file("../sql/create_tables.sql")
+    execute_sql_file(SQL_DIR / "create_tables.sql")
 
 def create_triggers():
-    execute_sql_file("../sql/triggers.sql")
+    execute_sql_file(SQL_DIR / "triggers.sql")
 
 def insert_data():
-    execute_sql_file("../sql/donnee_test.sql")
+    execute_sql_file(SQL_DIR / "donnee_test.sql")
 
 if __name__ == "__main__":
     try:
