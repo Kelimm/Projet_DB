@@ -88,6 +88,7 @@ def patch_requirement(id_r):
     return jsonify("reussi"), 200
 
 # GET ALL (REQUEST)
+@requirements_bp.route("/requests/1", methods=['GET'])
 @requirements_bp.route('/requirements', methods=['GET'])
 def get_all_requirements():
     """
@@ -245,6 +246,7 @@ def delete_requirement(id_r):
 
 # --------------------------------------------------------------------------------------------
 
+@requirements_bp.route("/requests/2/<int:id_r>", methods=['GET'])
 @requirements_bp.route("/requirements/<int:id_r>/tests", methods=['GET'])
 def test_for_requirement(id_r):
     """
@@ -277,6 +279,7 @@ def test_for_requirement(id_r):
 
     return jsonify(test), 200
 
+@requirements_bp.route("/requests/3", methods=['GET'])
 @requirements_bp.route("/requirements/tests-count", methods=['GET'])
 def nb_test_requirement():
     """
@@ -313,6 +316,7 @@ def nb_test_requirement():
 
     return jsonify(nb_test), 200
 
+@requirements_bp.route("/requests/4", methods=['GET'])
 @requirements_bp.route("/requirements/passed-tests", methods=['GET'])
 def requirements_passed_test():
     """
@@ -352,7 +356,8 @@ def requirements_passed_test():
         conn.close()
 
     return jsonify(requirements_list), 200
-    
+
+@requirements_bp.route("/requests/5", methods=['GET'])
 @requirements_bp.route("/requirements/state", methods=['GET'])
 def requirement_state():
     """
@@ -406,6 +411,7 @@ def requirement_state():
 
     return jsonify(requirements_state), 200
 
+@requirements_bp.route("/requests/8", methods=['GET'])
 @requirements_bp.route("/requirements/nb-test-more-than-3", methods=['GET'])
 def count_requirements_with_more_than_3_test():
     """
@@ -436,6 +442,7 @@ def count_requirements_with_more_than_3_test():
 
     return jsonify({"Nombre d'exigences couverte par plus de 3 tests": nb_requirement}), 200
 
+@requirements_bp.route("/requests/16", methods=['GET'])
 @requirements_bp.route("/requirements/sorted-by-ok-tests", methods=['GET'])
 def requirements_sorted_by_ok_tests():
     """
@@ -476,7 +483,7 @@ def requirements_sorted_by_ok_tests():
 
     return jsonify(requirements_sorted), 200
 
-
+@requirements_bp.route("/requests/15", methods=['GET'])
 @requirements_bp.route("/requirements/no-fail", methods=["GET"])
 def never_fail():
     """
@@ -518,7 +525,7 @@ def never_fail():
 
     return jsonify(no_fail), 200
 
-
+@requirements_bp.route("/requests/21", methods=['GET'])
 @requirements_bp.route("/requirements/sorted-by-last-test-date", methods=['GET'])
 def sorted_by_last_test_date():
     """
@@ -563,7 +570,7 @@ def sorted_by_last_test_date():
 
     return jsonify(list_requirements), 200
 
-
+@requirements_bp.route("/requests/22", methods=['GET'])
 @requirements_bp.route("/requirements/summary", methods=["GET"])
 def requirement_summary():
     """

@@ -248,6 +248,7 @@ def delete_test_set(id_ts):
 
 #--------------------------------------------------------------------------------------------------------
 
+@tests_set_bp.route("/requests/20/<int:id_ts>", methods=['GET'])
 @tests_set_bp.route("/tests-sets/<int:id_ts>/tests", methods=['GET'])
 def get_tests_by_test_set(id_ts):
     """

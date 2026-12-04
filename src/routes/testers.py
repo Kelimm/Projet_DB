@@ -239,7 +239,7 @@ def delete_tester(id_tester):
 
 #--------------------------------------------------------------------------------------------------
 
-
+@testers_bp.route("/requests/13", methods=['GET'])
 @testers_bp.route("/testers/tests-count", methods=['GET'])
 def testers_tests_count():
     """
@@ -276,7 +276,7 @@ def testers_tests_count():
 
     return jsonify(tester_list), 200
 
-
+@testers_bp.route("/requests/18", methods=['GET'])
 @testers_bp.route("/testers/never-failed", methods=["GET"])
 def tester_never_fail():
     """
@@ -312,6 +312,7 @@ def tester_never_fail():
 
     return jsonify(no_fail), 200
 
+@testers_bp.route("/requests/19", methods=['GET'])
 @testers_bp.route("/testers/above-average-tests", methods=['GET'])
 def get_testers_above_average_tests():
     """

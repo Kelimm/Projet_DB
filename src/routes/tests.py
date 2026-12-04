@@ -262,7 +262,7 @@ def delete_test(id_t):
 #----------------------------------------------------------------
 
 
-
+@tests_bp.route("/requests/7/<date1>/<date2>", methods=['GET'])
 @tests_bp.route("/tests/dates/<date1>/<date2>", methods=['GET'])
 def test_in_date(date1, date2):
     """
@@ -299,6 +299,7 @@ def test_in_date(date1, date2):
         cur.close()
         conn.close()
 
+@tests_bp.route("/requests/11/<int:id_t>", methods=['GET'])      
 @tests_bp.route("/tests/history/<int:id_t>", methods=['GET'])
 def all_state_test(id_t):
     """
@@ -344,6 +345,7 @@ def all_state_test(id_t):
 
     return jsonify(resultat_test), 200
 
+@tests_bp.route("/requests/17", methods=['GET'])
 @tests_bp.route("/tests/never-played", methods=["GET"])
 def never_play():
     """
