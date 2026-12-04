@@ -258,7 +258,7 @@ def delete_campaign(id_c):
     return jsonify({"message": f"Campaign {id_c} deleted successfully"}), 200
 
 #--------------------------------------------------------------------------------------------
-
+@campaigns_bp.route("/requests/<int:id_c>/6", methods=['GET'])
 @campaigns_bp.route("/campaigns/<int:id_c>/stages-failed", methods=['GET'])
 def campaign_failed_stages(id_c):
     """
@@ -297,6 +297,7 @@ def campaign_failed_stages(id_c):
 
     return jsonify(campaign_failed_stages), 200
 
+@campaigns_bp.route("/requests/<int:id_c>/10", methods=['GET'])
 @campaigns_bp.route("/campaigns/nr/<int:id_c>", methods=['GET'])
 def campaigns_non_regression_tests(id_c):
     """
@@ -338,7 +339,7 @@ def campaigns_non_regression_tests(id_c):
 
     return jsonify(list_nr), 200
 
-
+@campaigns_bp.route("/requests/<int:id_c>/12", methods=['GET'])
 @campaigns_bp.route("/campaigns/<int:id_c>/count-tester", methods=['GET'])
 def campaigns_count_tester(id_c):
     """
@@ -365,6 +366,7 @@ def campaigns_count_tester(id_c):
 
     return jsonify({"nombre_de_tester_participant":res}), 200
 
+@campaigns_bp.route("/requests/<int:id_c>/9", methods=['GET'])
 @campaigns_bp.route("/campaigns/<int:id_c>/test-books", methods=['GET'])
 def campaign_test_book(id_c):
     """
@@ -441,6 +443,7 @@ def campaign_test_book(id_c):
 
     return jsonify(test_book), 200
 
+@campaigns_bp.route("/requests/14", methods=['GET'])
 @campaigns_bp.route("/campaigns/info", methods=['GET'])
 def campaigns_information():
     """
