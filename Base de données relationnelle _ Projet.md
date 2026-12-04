@@ -4,7 +4,7 @@ title: 'Base de données relationnelle : Projet'
 
 
 # pour voir l'ensemble du projet : https://github.com/Kelimm/Projet_DB/
-# pour voir le markdown avec image sur le contrendu transformé de .md vers PDF 
+## pour voir le markdown avec image sur le contrendu transformé de .md vers PDF 
 # ou au lien suivant https://hackmd.io/@FC25dtr/ByggIHLCGe 
 
 # Base de données relationnelle : Projet
