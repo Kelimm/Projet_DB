@@ -166,7 +166,6 @@ if __name__=="__main__":
                 payload_patch=data["patch"],
                 target_id=data["id"],
             )
-            print("Delete peut changer les resultats d'une ou plusieurs requetes demandé.\n")
 
         elif table == "q":
             break
