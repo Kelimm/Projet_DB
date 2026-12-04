@@ -11,7 +11,7 @@ def test_crud(nom, url, payload_post, payload_put, payload_patch, target_id=None
         - url (str) : Route de l'API correspondante (ex: "tests")
         - payload_post (dict) : Données JSON à envoyer pour la création (POST)
         - payload_put (dict) : Données JSON à envoyer pour la modification (PUT)
-        - target_id (int, optional) : ID cible pour tester le PUT et le GET par ID
+        - target_id (int, optional) : ID cible pour tester le PUT et le GET par ID (devenu obsolète)
     """
 
     print(f"TEST CRUD : {nom} URL : {url}")
