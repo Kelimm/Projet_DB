@@ -183,7 +183,7 @@ def patch_testers(id_t):
         for key, item in data.items():
             cur.execute(
             f"""
-            UPDATE Testers
+            UPDATE Tester
                 SET {key}  = %s
                 WHERE id_tester = %s;
             """,

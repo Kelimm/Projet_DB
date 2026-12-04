@@ -464,9 +464,9 @@ def requirements_sorted_by_ok_tests():
                 "id_requirement": r[0],
                 "requirement_name": r[1],
                 "requirement_description": r[2],
-                "nnumber_of_tests_OK": r[3]
+                "number_of_tests_OK": r[3]
             })
-    
+
     except DatabaseError as e:
         return jsonify({"error": str(e)}), 500
 

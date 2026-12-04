@@ -13,13 +13,13 @@ def request_test(url, description):
             print(f"DATA :\n     {json.dumps(data, indent=4)}")
 
             return True
-        
+
         else :
             print(f"[GET] Erreur status : {r.status_code}")
             print(f"    Message : {r.text}")
-            
+
             return False
-        
+
     except Exception as e:
         print(f"[GET] Erreur : {str(e)}")
         return False
@@ -44,7 +44,7 @@ REQUETES_QUESTIONS = {
     "q17": ("/tests/never-played", "Q17: Tests jamais joués"),
     "q18": ("/testers/never-failed", "Q18: Testeurs sans échec"),
     "q19": ("/testers/above-average-tests", "Q19: Testeurs > moyenne de tests"),
-    "q20": ("/tests-sets/1/tests", "Q20: Tests d'un jeu de test 1"),
+    "q20": ("/tests-sets/2/tests", "Q20: Tests d'un jeu de test 1"),
     "q21": ("/requirements/sorted-by-last-test-date", "Q21: Exigences triées par date"),
     "q22": ("/requirements/summary", "Q22: Synthèse et classement global"),
 }
@@ -66,10 +66,12 @@ if __name__=="__main__":
             print(f"OK : {ok} | KO : {ko}")
             if ko :
                 print(ko_list)
-    
+        elif inp == "q":
+            break
+
         elif inp in REQUETES_QUESTIONS:
             url, desc = REQUETES_QUESTIONS[inp]
             request_test(url, desc)
-    
+         
         else : 
             print(f"Erreur : choix invalide")
