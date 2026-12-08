@@ -1350,6 +1350,9 @@ On observe immédiatement trois améliorations majeures :
 * **Accélération du temps de calcul :**
   $$\frac{10,747}{0,051} \approx 210,7 $$
 ----
+### Axes d'amélioration :
+Pas de verification, comme pour le trigger 3 quand on update/delete sur test ou stage donc risque d'incohérence.
+
 ## Conclusion
 Ce projet nous a permis de concevoir et de développer une solution complète de gestion et de suivi de campagnes de tests logiciels, allant de la modélisation conceptuelle des données jusqu'à leur exploitation au sein d'une application web.
 
