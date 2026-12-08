@@ -1357,7 +1357,8 @@ Pas de verification, comme pour le trigger 3 quand on update/delete sur test ou 
 - rajoute <> waiting dans les requetes
 - rajout etat non couvert pour une exigence
 - checker la date de debut et la date de fin
-- verifier 
+- verifier requirement test dans le crud
+- a voir de dfferencier deux tables passage en attente et en cours de passé et raté pour planification de campagne 
 ## Conclusion
 Ce projet nous a permis de concevoir et de développer une solution complète de gestion et de suivi de campagnes de tests logiciels, allant de la modélisation conceptuelle des données jusqu'à leur exploitation au sein d'une application web.
 
