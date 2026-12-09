@@ -1,6 +1,3 @@
-(Pour voir le markdown avec image sur le contrendu transformé de .md vers PDF 
-ou au lien suivant https://hackmd.io/@FC25dtr/ByggIHLCGe)
-
 # Base de données relationnelle : Projet
 |||
 |-|-|
@@ -632,6 +629,7 @@ FROM Requirement as r, Test as t, Test_passage as tp, Requirement_test as rt
 WHERE r.id_requirement = rt.id_requirement
   AND rt.id_test = t.id_test
   AND t.id_test = tp.id_test
+  "rajout de AND test_state <> 'WAITING' apres reflexion"
 ORDER BY r.id_requirement, t.id_test;
 ```
 
@@ -1072,6 +1070,7 @@ FROM Test
 WHERE id_test NOT IN (
     SELECT id_test
     FROM Test_passage
+    "WHERE test_state <> 'WAITING' apres reflexion"
 );
 
 -- Méthode 2 : Sous-requête corrélée (NOT EXISTS)
@@ -1081,6 +1080,7 @@ WHERE NOT EXISTS (
     SELECT *
     FROM Test_passage AS tp
     WHERE tp.id_test = t.id_test
+    "rajout de AND test_state <> 'WAITING' apres reflexion"
 );
 --rappel a moi même, le not exists est mieux car si un NULL se trouve dans les resultats de la sous requete il renvoie le resultat sans probleme alors que le not in renverrai rien a partir du moment ou un seul NULL est présent 
 ```
@@ -1350,15 +1350,6 @@ On observe immédiatement trois améliorations majeures :
 * **Accélération du temps de calcul :**
   $$\frac{10,747}{0,051} \approx 210,7 $$
 ----
-### Axes d'amélioration :
-Pas de verification, comme pour le trigger 3 quand on update/delete sur test ou stage donc risque d'incohérence.
--améliorer les tests unitaires 
-- rajout d'un etat en cours
-- rajoute <> waiting dans les requetes
-- rajout etat non couvert pour une exigence
-- checker la date de debut et la date de fin
-- verifier requirement test dans le crud
-- a voir de dfferencier deux tables passage en attente et en cours de passé et raté pour planification de campagne 
 ## Conclusion
 Ce projet nous a permis de concevoir et de développer une solution complète de gestion et de suivi de campagnes de tests logiciels, allant de la modélisation conceptuelle des données jusqu'à leur exploitation au sein d'une application web.
 
@@ -1369,3 +1360,122 @@ Côté applicatif, le développement d'une API REST en **Python avec Flask et `p
 Enfin, plusieurs pistes d'amélioration pourraient prolonger ce travail :
 - **Sécurité et gestion des droits :** mise en place d'une authentification couplée à des rôles PostgreSQL restreints pour différencier les privilèges selon le profil, peut etre sous forme de trigger (administrateur, chef de projet, testeur).
 - **Interface utilisateur et visualisation :** enrichissement du front-end avec des tableaux de bord graphiques (taux de réussite par campagne, évolution des anomalies) et export automatique des bilans de campagne au format PDF.
+
+
+# Retour d'expérience 
+
+Cette section a pour objectif de présenter le bilan critique de notre projet à l'issue des échanges avec M. Frédéric Salvo et de l'observation des réalisations des autres groupes. Nous détaillerons ainsi les points forts de notre solution ainsi que les axes d'amélioration identifiés.
+
+## Amélioration 
+
+après analyse plusieurs axes d'améliorations sont possible avec chacune un degres d'importance différent nous allons commencer par le plus important et finiront par ce avec le moin d'importance 
+
+#### 1. Distinction entre l'état « en attente » et « en cours » (`IN_PROGRESS`)
+
+En fonction du point de vue notre principale limite de conception pourrait être l'absence de distinction entre un test simplement planifié (non démarré) et un test en cours d'exécution : les deux cas étaient regroupés sous l'unique état `'WAITING'`, en partant du principe qu'une campagne n'est créée qu'au moment où elle débute.
+
+Pour affiner le suivi de l'avancement, l'amélioration nécessaire consiste à introduire un quatrième état `'IN_PROGRESS'` dans le domaine `Type_state` (en ajustant la taille du `VARCHAR` à 11 caractères pour accueillir cette valeur) :
+
+```sql
+CREATE DOMAIN Type_state 
+AS VARCHAR(11)
+CHECK (VALUE IN ('OK', 'KO', 'WAITING', 'IN_PROGRESS'));
+```
+
+Suite à cette évolution, les **requêtes 4 et 17** doivent être légèrement ajustées si l'on considère qu'un « test passé » désigne exclusivement un test entièrement terminé (`'OK'` ou `'KO'`), en excluant les tests planifiés (`'WAITING'`) ou en cours (`'IN_PROGRESS'`) :
+
+* **Requête 4 (synthèse des tests passés par exigence) :**
+
+```sql
+SELECT r.id_requirement, r.requirement_name, t.test_name, 
+       tp.test_passage_at, tp.test_state, t.id_test, tp.id_test_passage
+FROM Requirement AS r, Test AS t, Test_passage AS tp, Requirement_test AS rt
+WHERE r.id_requirement = rt.id_requirement
+  AND rt.id_test = t.id_test
+  AND t.id_test = tp.id_test
+  -- ---------------------
+  AND (tp.test_state = 'OK' OR tp.test_state = 'KO') -- ligne ajoute
+  -- ---------------------
+ORDER BY r.id_requirement, t.id_test;
+```
+
+* **Requête 17 (tests n'ayant encore jamais été joués) :**
+
+```sql
+SELECT *
+FROM Test
+WHERE id_test NOT IN (
+    SELECT id_test
+    FROM Test_passage
+    -- ------------------
+    WHERE (test_state = 'OK' OR test_state = 'KO') -- ligne ajouté
+    -- ------------------
+);
+```
+
+#### 2. Ajout de test unitaire plus poussé 
+
+Intégrer aux scripts de tests une validation automatique des données retournées par l'API (contrôle du contenu JSON), accompagnée de messages d'erreur plus explicites afin de faciliter le debug.
+- **Vérification automatique des données :** ajouter des contrôles (`assert`) dans notre script Python pour vérifier que les résultats sont bons sans tout relire à la main (bonnes pratiques de [Software Engineering at Google](https://abseil.io/resources/swe-book/html/ch12.html)) et comparer automatiquement les résultats entre plusieurs requêtes ([test métamorphique de Chen et al.](https://arxiv.org/abs/2002.12543)).
+- **Normalisation de l'API :** décrire les routes de l'API avec la norme [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0.html) et uniformiser les codes de retour HTTP ainsi que les messages d'erreur JSON selon les standards [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html) et [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html).
+
+Créer une vue pour le résultats d'une exigence, permet de réduire la taille des codes 
+
+#### 3. Ajout de verification 
+Renforcer l'intégrité des données à l'aide de contraintes CHECK supplémentaires sur les tables, notamment sur Campaign afin de garantir la cohérence chronologique des dates 
+```sql
+(CHECK (end_at IS NULL OR start_at <= end_at))
+```
+
+#### 4. Création d'une vue pour le calcul du résultat d'une exigence
+
+Afin d'éviter la redondance de code SQL et de centraliser la logique métier dans plusieurs requêtes (notamment les requêtes 5, 15 et 22), il serait pertinent de créer une vue dédiée calculant automatiquement l'état global de chaque exigence :
+
+```sql
+CREATE OR REPLACE VIEW v_requirement_result AS
+SELECT
+  r.id_requirement,
+  r.requirement_name,
+  CASE
+    WHEN COUNT(CASE WHEN tp.test_state = 'KO' THEN 1 END) > 0 
+    THEN 'KO'
+    WHEN COUNT(CASE WHEN tp.test_state = 'WAITING' THEN 1 END) > 0 
+    THEN 'WAITING'
+    WHEN COUNT(tp.id_test_passage) = 0 THEN 'Non testée'
+    ELSE 'OK'
+  END AS etat_exigence
+FROM Requirement AS r
+LEFT JOIN Requirement_test AS rt
+  ON r.id_requirement = rt.id_requirement
+LEFT JOIN Test_passage AS tp
+  ON rt.id_test = tp.id_test
+GROUP BY
+  r.id_requirement,
+  r.requirement_name;
+```
+
+Cette vue simplifie ensuite les requêtes applicatives (par exemple `SELECT * FROM v_requirement_result;`) et assure l'indépendance logique des données selon l'architecture à trois niveaux **ANSI/SPARC** vu en cours et rappelé en dessous
+![image](https://hackmd.io/_uploads/Hkt_G-Pe7e.png)
+En isolant ce calcul dans une vue (niveau externe du modèle ANSI/SPARC), l'API interroge uniquement une interface simple et stable sans dépendre de la structure interne des tables : si la base de données évolue, seule la vue est modifiée sans impacter le code de l'application.
+
+---
+## Atouts
+
+#### 1. Optimisation et choix des structures d'indexation
+
+Plutôt que d'appliquer des index par défaut, nous avons analysé le comportement de nos requêtes afin de sélectionner la structure physique la plus adaptée en fonction de la donnée souhaité :
+
+- **Arbres B+**
+- **Hachage**
+
+La mesure concrète des temps d'exécution avant et après permet de quantifier objectivement les gains de performance obtenus et donne à notre démarche une réelle plus-value technique.
+
+#### 2. Ajout de tests API pour valider simultanément la syntaxe des requêtes
+
+Afin d'éviter une vérification manuelle fastidieuse et de détecter immédiatement toute erreur de syntaxe SQL ou de liaison avec la base de données, nous avons mis en place un script Python automatisé interrogeant l'ensemble des 22 routes de l'API ainsi que toutes les requêtes CRUD. Ce script contrôle automatiquement les codes de retour HTTP (`200`, `404`, ...) ainsi que la structure JSON des réponses renvoyées, ce qui permet de valider en une seule exécution le bon fonctionnement global des requêtes et de gagner un temps précieux lors des futures modifications (tests de non-régression).
+
+#### 3.imager et annoter le contrendu 
+Tout au long de notre démarche, nous avons choisi d'illustrer et d'annoter systématiquement nos schémas et captures d'écran pour deux raisons complémentaires :
+
+- **Faciliter notre propre relecture :** disposer de repères visuels clairs afin de retrouver rapidement la logique de conception et les choix effectués si nous reprenons le projet plus tard.
+- **Guider le correcteur :** rendre notre méthode de travail immédiatement lisible et retracer explicitement le cheminement intellectuel qui nous a conduits à nos choix, y compris à l'origine de certaines erreurs d'analyse.
